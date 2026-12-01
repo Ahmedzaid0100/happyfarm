@@ -138,14 +138,22 @@ def call_secure_edge_api(action, payload=None):
         body.update(payload)
     try:
         if USE_REQUESTS and session:
-            resp = session.post(EDGE_API_URL, headers=headers, json=body, timeout=12)
+            resp = session.post(EDGE_API_URL, headers=headers, json=body, timeout=15)
             if resp.status_code == 200:
                 return resp.json()
             print(f"[Bot EdgeAPI] {action} status {resp.status_code}: {resp.text}")
         else:
-            req = urllib.request.Request(EDGE_API_URL, data=json.dumps(body).encode("utf-8"), headers=headers)
-            with urllib.request.urlopen(req, timeout=12) as response:
-                return json.loads(response.read().decode("utf-8"))
+            body_bytes = json.dumps(body).encode("utf-8")
+            try:
+                proxy_support = urllib.request.ProxyHandler({'http': PA_PROXY, 'https': PA_PROXY})
+                opener = urllib.request.build_opener(proxy_support)
+                req = urllib.request.Request(EDGE_API_URL, data=body_bytes, headers=headers)
+                with opener.open(req, timeout=15) as response:
+                    return json.loads(response.read().decode("utf-8"))
+            except Exception:
+                req = urllib.request.Request(EDGE_API_URL, data=body_bytes, headers=headers)
+                with urllib.request.urlopen(req, timeout=15) as response:
+                    return json.loads(response.read().decode("utf-8"))
     except Exception as e:
         print(f"[Bot EdgeAPI] Error calling {action}: {e}")
     return None
@@ -375,29 +383,11 @@ def send_mining_completion_notification(chat_id, first_name, completed_items, is
     return api_request("sendMessage", payload)
 
 def fetch_supabase_players(limit=250):
-    """Fetches active players from Supabase to check mining states."""
-    url = f"{SUPABASE_URL}/rest/v1/players?select=telegram_id,full_name,username,farms_data,last_active&order=last_active.desc&limit={limit}"
-    headers = {
-        "apikey": SUPABASE_KEY,
-        "Authorization": f"Bearer {SUPABASE_KEY}"
-    }
-    
-    if USE_REQUESTS and session:
-        try:
-            resp = session.get(url, headers=headers, timeout=15)
-            if resp.status_code == 200:
-                return resp.json()
-        except Exception as e:
-            print(f"[Supabase] Fetch error: {e}")
-            return []
-    else:
-        try:
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except Exception as e:
-            print(f"[Supabase] Fallback fetch error: {e}")
-            return []
+    """Fetches active players securely via Edge Function to check mining states."""
+    res = call_secure_edge_api("admin_audit")
+    if res and res.get("ok"):
+        players = res.get("players") or []
+        return players[:limit] if limit else players
     return []
 
 JURASSIC_NAMES_MAP = {
