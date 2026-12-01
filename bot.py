@@ -7,6 +7,8 @@ import os
 import sys
 import time
 import json
+import hmac
+import hashlib
 import threading
 
 # Attempt to use requests (pre-installed on PythonAnywhere and handles proxies automatically)
@@ -116,8 +118,40 @@ def is_arabic_user(lang_code):
         return False
     return str(lang_code).lower().startswith("ar")
 
+EDGE_API_URL = f"{SUPABASE_URL}/functions/v1/crazy-farm-api"
+
+def call_secure_edge_api(action, payload=None):
+    """Calls the secured Supabase Edge Function with an HMAC-SHA256 bot signature."""
+    if not BOT_TOKEN:
+        return None
+    ts = str(int(time.time()))
+    sig = hmac.new(BOT_TOKEN.encode("utf-8"), f"bot:{ts}".encode("utf-8"), hashlib.sha256).hexdigest()
+    headers = {
+        "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
+        "Content-Type": "application/json",
+        "x-bot-timestamp": ts,
+        "x-bot-signature": sig,
+    }
+    body = {"action": action}
+    if payload:
+        body.update(payload)
+    try:
+        if USE_REQUESTS and session:
+            resp = session.post(EDGE_API_URL, headers=headers, json=body, timeout=12)
+            if resp.status_code == 200:
+                return resp.json()
+            print(f"[Bot EdgeAPI] {action} status {resp.status_code}: {resp.text}")
+        else:
+            req = urllib.request.Request(EDGE_API_URL, data=json.dumps(body).encode("utf-8"), headers=headers)
+            with urllib.request.urlopen(req, timeout=12) as response:
+                return json.loads(response.read().decode("utf-8"))
+    except Exception as e:
+        print(f"[Bot EdgeAPI] Error calling {action}: {e}")
+    return None
+
 def record_referral_in_supabase(inviter_id, new_user_id):
-    """Credits referral in Supabase when a player starts the bot with a referral parameter."""
+    """Credits referral securely via Edge Function when a player starts the bot with a referral parameter."""
     if not inviter_id or not new_user_id:
         return
     try:
@@ -126,93 +160,56 @@ def record_referral_in_supabase(inviter_id, new_user_id):
         if inviter_num == new_id_num:
             return
 
-        url = f"{SUPABASE_URL}/rest/v1/players?telegram_id=eq.{inviter_num}&select=farms_data,hfc_balance"
-        headers = {
-            "apikey": SUPABASE_KEY,
-            "Authorization": f"Bearer {SUPABASE_KEY}"
-        }
-        resp = session.get(url, headers=headers, timeout=12) if USE_REQUESTS and session else None
-        if resp and resp.status_code == 200:
-            rows = resp.json()
-            if rows:
-                fd = rows[0].get("farms_data") or {}
-                referred = fd.get("referred_users") or []
-                if new_id_num not in referred and str(new_id_num) not in referred:
-                    referred.append(new_id_num)
-                    fd["referred_users"] = referred
-                    fd["invited_friends_count"] = max(int(fd.get("invited_friends_count", 0)), len(referred))
+        res = call_secure_edge_api("bot_record_referral", {
+            "inviter_id": inviter_num,
+            "new_user_id": new_id_num
+        })
+        if res and res.get("ok") and res.get("credited"):
+            new_cft = res.get("new_cft", 0)
+            friends_count = res.get("invited_friends_count", 1)
+            print(f"🎉 [Bot] Recorded referral & deposited +20 CFT: Inviter {inviter_num} now has {new_cft} CFT and {friends_count} friends (Referred by: {new_id_num})")
 
-                    # Deposit +20 CFT directly into the inviter's account
-                    current_cft = float(fd.get("cft_balance", rows[0].get("hfc_balance", 0) or 0))
-                    new_cft = current_cft + 20.0
-                    fd["cft_balance"] = new_cft
-
-                    patch_url = f"{SUPABASE_URL}/rest/v1/players?telegram_id=eq.{inviter_num}"
-                    patch_headers = {
-                        "apikey": SUPABASE_KEY,
-                        "Authorization": f"Bearer {SUPABASE_KEY}",
-                        "Content-Type": "application/json"
-                    }
-                    patch_payload = {
-                        "hfc_balance": int(new_cft),
-                        "farms_data": fd
-                    }
-                    session.patch(patch_url, headers=patch_headers, json=patch_payload, timeout=12)
-                    print(f"🎉 [Bot] Recorded referral & deposited +20 CFT: Inviter {inviter_num} now has {new_cft} CFT and {fd['invited_friends_count']} friends (Referred by: {new_id_num})")
-
-                    # Send instant congratulatory Telegram alert to the inviter
-                    try:
-                        alert_text = (
-                            "🎉 <b>مبروك! انضم صديق جديد عبر رابط الدعوة الخاص بك!</b> 🌾\n\n"
-                            "🪙 <b>تم إيداع +20 عملة CFT فوراً في محفظتك وحسابك!</b>\n"
-                            f"👥 إجمالي أصدقائك: <b>{fd['invited_friends_count']}</b>\n\n"
-                            "👇 اضغط على الزر أدناه لتفقد رصيدك في اللعبة:"
-                        )
-                        alert_markup = {
-                            "inline_keyboard": [
-                                [
-                                    {"text": "🎮 فتح اللعبة | Crazy Farm", "web_app": {"url": WEBAPP_URL}}
-                                ]
-                            ]
-                        }
-                        api_request("sendMessage", {
-                            "chat_id": inviter_num,
-                            "text": alert_text,
-                            "parse_mode": "HTML",
-                            "reply_markup": alert_markup
-                        })
-                    except Exception as notify_err:
-                        print(f"[Bot] Failed to send referral alert to inviter: {notify_err}")
+            # Send instant congratulatory Telegram alert to the inviter
+            try:
+                alert_text = (
+                    "🎉 <b>مبروك! انضم صديق جديد عبر رابط الدعوة الخاص بك!</b> 🌾\n\n"
+                    "🪙 <b>تم إيداع +20 عملة CFT فوراً في محفظتك وحسابك!</b>\n"
+                    f"👥 إجمالي أصدقائك: <b>{friends_count}</b>\n\n"
+                    "👇 اضغط على الزر أدناه لتفقد رصيدك في اللعبة:"
+                )
+                alert_markup = {
+                    "inline_keyboard": [
+                        [
+                            {"text": "🎮 فتح اللعبة | Crazy Farm", "web_app": {"url": WEBAPP_URL}}
+                        ]
+                    ]
+                }
+                api_request("sendMessage", {
+                    "chat_id": inviter_num,
+                    "text": alert_text,
+                    "parse_mode": "HTML",
+                    "reply_markup": alert_markup
+                })
+            except Exception as notify_err:
+                print(f"[Bot] Failed to send referral alert to inviter: {notify_err}")
     except Exception as e:
         print(f"[Bot] Error recording referral: {e}")
 
 def sync_player_profile_in_supabase(user_id, username, first_name, last_name=None):
-    """Registers or updates player's real name and username in Supabase when they interact with the bot."""
+    """Registers or updates player's real name and username securely via Edge Function."""
     if not user_id:
         return
     try:
         display_name = " ".join(filter(None, [first_name, last_name])).strip() or username or "Farmer"
         uname = username or first_name or "Farmer"
-        
-        url = f"{SUPABASE_URL}/rest/v1/players"
-        headers = {
-            "apikey": SUPABASE_KEY,
-            "Authorization": f"Bearer {SUPABASE_KEY}",
-            "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates"
-        }
-        payload = {
+
+        res = call_secure_edge_api("bot_sync_profile", {
             "telegram_id": int(user_id),
             "username": uname,
-            "full_name": display_name,
-            "last_active": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
-        }
-        if USE_REQUESTS and session:
-            resp = session.post(url, headers=headers, json=payload, timeout=10)
-            if resp.status_code in (200, 201, 204):
-                print(f"✅ [Bot] Synced real Telegram profile for {display_name} (@{uname}, ID: {user_id})")
-            else:
-                print(f"[Bot] Profile sync status: {resp.status_code} - {resp.text}")
+            "full_name": display_name
+        })
+        if res and res.get("ok"):
+            print(f"✅ [Bot] Synced real Telegram profile for {display_name} (@{uname}, ID: {user_id})")
     except Exception as e:
         print(f"[Bot] Error syncing player profile: {e}")
 
