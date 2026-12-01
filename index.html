@@ -11024,6 +11024,13 @@
 
       const netAmount = amount - WITHDRAW_FEE;
       const tId = getEffectiveTelegramId();
+      if (!tId || !/^\d{5,15}$/.test(String(tId))) {
+        alert(isAr
+          ? '⚠️ يرجى فتح اللعبة من داخل تطبيق تيليجرام بحساب حقيقي لتأكيد هويتك قبل السحب.'
+          : '⚠️ Please open the game inside Telegram with a verified Telegram account before withdrawing.');
+        return;
+      }
+
       const uname = tgUser?.username || '';
       const fname = [tgUser?.first_name, tgUser?.last_name].filter(Boolean).join(' ') || (uname || 'Farmer');
 
@@ -11048,26 +11055,30 @@
       }
 
       try {
-        // Record in Supabase withdrawals table
-        if (dbClient) {
-          const { error: queueErr } = await dbClient.from('withdrawals').insert({
-            telegram_id: String(tId),
-            username: uname,
-            full_name: fname,
-            wallet_address: connectedWalletAddress,
-            amount: amount,
-            fee: WITHDRAW_FEE,
-            net_amount: netAmount,
-            status: 'pending',
-            created_at: new Date().toISOString()
-          });
-
-          if (queueErr) {
-            console.warn('⚠️ Supabase withdrawals table notice:', queueErr.message);
-          } else {
-            console.log('✅ Withdrawal queued successfully in Supabase withdrawals table!');
-          }
+        if (!dbClient) {
+          throw new Error(isAr ? 'تعذر الاتصال بقاعدة البيانات السحابية.' : 'Cloud database connection unavailable.');
         }
+
+        // Sync latest verified balance & wallet to cloud before server-side withdrawal validation
+        await savePlayerDataToCloud();
+
+        // Record in Supabase withdrawals table (validated & atomically deducted by DB trigger)
+        const { error: queueErr } = await dbClient.from('withdrawals').insert({
+          telegram_id: String(tId),
+          username: uname,
+          full_name: fname,
+          wallet_address: connectedWalletAddress,
+          amount: amount,
+          fee: WITHDRAW_FEE,
+          net_amount: netAmount,
+          status: 'pending',
+          created_at: new Date().toISOString()
+        });
+
+        if (queueErr) {
+          throw new Error(queueErr.message || (isAr ? 'تم رفض طلب السحب من نظام الأمان.' : 'Withdrawal rejected by security verification.'));
+        }
+        console.log('✅ Withdrawal queued successfully in Supabase withdrawals table!');
 
         // Cache locally for instant history display
         try {
