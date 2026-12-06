@@ -1395,7 +1395,7 @@
               <div class="flex items-center justify-between mb-1">
                 <span class="font-black text-amber-300 flex items-center gap-1">
                   <span>🪙</span>
-                  <span id="txMintTitle">Genesis Mint (عملية السك)</span>
+                  <span id="txMintTitle">Genesis Mint (Initial Supply)</span>
                 </span>
                 <span class="text-[9px] bg-emerald-950 text-emerald-300 px-1.5 py-0.2 rounded-md font-bold border border-emerald-500/50">Completed ✓</span>
               </div>
@@ -1413,7 +1413,7 @@
               <div class="flex items-center justify-between mb-1">
                 <span class="font-black text-emerald-300 flex items-center gap-1">
                   <span>🔒</span>
-                  <span id="txRevokeTitle">Mint Closed / Rug-Proof (إغلاق السك)</span>
+                  <span id="txRevokeTitle">Mint Closed / Rug-Proof (Admin Revoked)</span>
                 </span>
                 <span class="text-[9px] bg-emerald-950 text-emerald-300 px-1.5 py-0.2 rounded-md font-bold border border-emerald-500/50">Immutable ✓</span>
               </div>
@@ -3578,7 +3578,7 @@
         <div class="text-center mb-4">
           <div class="text-3xl mb-1">👛</div>
           <h3 class="text-lg font-black text-amber-300">TON Wallet & CFT Distribution</h3>
-          <p class="text-[11px] text-amber-200/80">اربط محفظة TON لاستلام أرباح CFT مباشرة عند موعد السحب</p>
+          <p id="walletModalSubTitle" class="text-[11px] text-amber-200/80">Connect your TON wallet to receive CFT profits directly at launch</p>
         </div>
 
         <div class="bg-amber-950/60 rounded-xl p-3 mb-3 border border-amber-800/80 space-y-2">
@@ -3598,7 +3598,7 @@
             <span>💎</span> Connect TON Wallet (Tonkeeper / MyTonWallet / @wallet)
           </button>
           <button onclick="openWithdrawalModal()" class="w-full py-2.5 rounded-xl btn-3d-green font-bold text-xs flex items-center justify-center gap-2 shadow-md active:scale-95 transition-transform cursor-pointer">
-            <span>🚀</span> طلب سحب CFT (Withdraw)
+            <span>🚀</span> <span id="walletModalWithdrawBtnText">Request CFT Withdrawal</span>
           </button>
         </div>
       </div>
@@ -3907,20 +3907,20 @@
         <!-- Section 1: In-App TonConnect (All Wallets) -->
         <div class="w-full bg-black/60 border border-amber-500/50 rounded-2xl p-3 mb-2.5 text-left">
           <div class="flex items-center justify-between text-[11px] font-bold text-slate-300 mb-2">
-            <span id="pkgModalTonConnectLabel">⚡ الدفع الفوري بالمحفظة (TonConnect):</span>
-            <span id="pkgModalWalletStatus" class="text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-500 text-[9.5px]">جاهز</span>
+            <span id="pkgModalTonConnectLabel">⚡ Instant Wallet Payment (TonConnect):</span>
+            <span id="pkgModalWalletStatus" class="text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-500 text-[9.5px]">Ready</span>
           </div>
 
           <!-- Dynamic Pay / Connect Button -->
           <button id="pkgModalConnectPayBtn" onclick="executeTonConnectPayment()" class="w-full py-3 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-amber-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg border-b-2 border-amber-700 active:scale-95 transition-all cursor-pointer">
-            <span>⚡</span> <span id="pkgModalConnectPayBtnText">دفع الآن بالمحفظة المتصلة</span>
+            <span>⚡</span> <span id="pkgModalConnectPayBtnText">Pay Now with Connected Wallet</span>
           </button>
 
           <!-- Reassurance Note for Binance and Other Wallets -->
           <div class="mt-2 flex items-start gap-1.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 text-left">
             <span class="text-xs shrink-0">💡</span>
             <p id="pkgModalBinanceTip" class="text-[9px] text-amber-200/90 leading-tight">
-              تظهر المعاملة في بعض المحافظ (مثل Binance Web3) كـ «تفاعل مع عقد / Contract Interaction» لأن كافة محافظ شبكة TON مصممة كعقود ذكية. التحويل آمن ومباشر 100% كـ TON بدون أي شروط أو خصومات إضافية.
+              Some wallets (such as Binance Web3) label external payments as 'Contract Interaction' because all TON wallets are smart contracts. Your transfer is 100% safe and sends TON directly.
             </p>
           </div>
 
@@ -3928,13 +3928,13 @@
           <div id="pkgModalPendingNotice" class="hidden mt-2 p-2.5 rounded-xl bg-blue-950/90 border border-blue-400/50 text-[10.5px] text-blue-200 flex flex-col gap-2">
             <div class="flex items-center gap-2 font-bold">
               <span class="animate-spin">⏳</span>
-              <span id="pkgModalPendingText">جاري انتظار تأكيد المعاملة في تطبيق محفظتك...</span>
+              <span id="pkgModalPendingText">Waiting for confirmation in your wallet app...</span>
             </div>
             <p id="pkgModalPendingSubText" class="text-[9.5px] text-slate-300">
-              إذا لم يفتح تطبيق المحفظة تلقائياً، اضغط على الزر أدناه لفتحه وتأكيد الدفع فوراً:
+              If your wallet app doesn't open automatically, tap the button below to open and confirm:
             </p>
             <button id="pkgModalOpenWalletBtn" onclick="openTargetWalletApp()" class="w-full py-2 rounded-lg bg-blue-500 hover:bg-blue-400 text-white font-black text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all shadow">
-              <span>📲</span> <span id="pkgModalOpenWalletText">فتح تطبيق المحفظة للتأكيد</span>
+              <span>📲</span> <span id="pkgModalOpenWalletText">Open Wallet App to Approve</span>
             </button>
           </div>
         </div>
@@ -3942,14 +3942,14 @@
         <!-- Section 2: Universal & Direct Wallet Deeplinks -->
         <div class="w-full bg-black/50 border border-slate-700/80 rounded-2xl p-3 mb-2.5 text-left">
           <div class="text-[11px] font-bold text-slate-300 mb-2 flex items-center justify-between">
-            <span id="pkgModalDirectLinksLabel">أو الفتح المباشر في أي محفظة (روابط سريعة):</span>
+            <span id="pkgModalDirectLinksLabel">Or Open Directly in Your Wallet App:</span>
             <span class="text-[9.5px] text-amber-300 font-mono">Universal URI</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
             <!-- Universal ton:// -->
             <button onclick="openUniversalTonLink()" class="py-2.5 px-1 rounded-xl bg-gradient-to-b from-blue-600 to-blue-800 hover:from-blue-500 hover:to-blue-700 text-white font-bold text-[10px] flex flex-col items-center justify-center gap-0.5 shadow border border-blue-400/40 active:scale-95 cursor-pointer">
               <span class="text-base">💎</span>
-              <span class="font-black">محفظة الهاتف</span>
+              <span id="pkgModalMobileWalletLabel" class="font-black">Mobile Wallet</span>
               <span class="text-[8px] opacity-80">(ton://)</span>
             </button>
             <!-- Binance Web3 Wallet -->
@@ -3976,25 +3976,25 @@
         <!-- Section 3: Manual Transfer & Copy -->
         <div class="w-full bg-black/60 border border-amber-900/60 rounded-2xl p-2.5 mb-2.5 text-left text-[10px] space-y-1.5">
           <div class="text-amber-300 font-bold flex items-center justify-between">
-            <span id="pkgModalManualLabel">التحويل اليدوي (العنوان وكود الملاحظة):</span>
-            <span class="text-[9px] text-slate-400">نسخ بضغطة واحدة</span>
+            <span id="pkgModalManualLabel">Manual Transfer (Address &amp; Memo):</span>
+            <span id="pkgModalOneTapCopyLabel" class="text-[9px] text-slate-400">1-Tap Copy</span>
           </div>
           <div class="flex items-center justify-between bg-black/70 p-1.5 rounded-lg border border-slate-700">
             <span class="text-slate-300 font-mono text-[9px] truncate max-w-[210px]" id="pkgModalWalletAddressDisplay">UQCTXhPQzNU7_kL-JiFe1BfcGYiubi1y4axkN71hQXV3DurJ</span>
-            <button onclick="copyTonWalletAddress()" class="px-2 py-0.5 rounded bg-amber-500 text-amber-950 font-black text-[9px] shrink-0 active:scale-95 cursor-pointer">نسخ العنوان</button>
+            <button id="pkgModalCopyAddrBtn" onclick="copyTonWalletAddress()" class="px-2 py-0.5 rounded bg-amber-500 text-amber-950 font-black text-[9px] shrink-0 active:scale-95 cursor-pointer">Copy Address</button>
           </div>
           <div class="flex items-center justify-between bg-black/70 p-1.5 rounded-lg border border-slate-700">
             <span class="text-yellow-300 font-mono text-[9.5px] truncate max-w-[210px]" id="pkgModalMemoDisplay">CrazyFarm_Pkg</span>
-            <button onclick="copyTonMemo()" class="px-2 py-0.5 rounded bg-yellow-400 text-amber-950 font-black text-[9px] shrink-0 active:scale-95 cursor-pointer">نسخ Memo</button>
+            <button id="pkgModalCopyMemoBtn" onclick="copyTonMemo()" class="px-2 py-0.5 rounded bg-yellow-400 text-amber-950 font-black text-[9px] shrink-0 active:scale-95 cursor-pointer">Copy Memo</button>
           </div>
           <p id="pkgModalMemoWarning" class="text-[9px] text-amber-200/80 leading-tight">
-            ⚠️ هام: اكتب كود الـ Memo أعلاه في خانة التعليق (Comment/Memo) عند التحويل من محفظتك لربط الباقة بحسابك تلقائياً!
+            ⚠️ Important: Always include the Memo above in your transfer Comment/Memo to credit your account automatically!
           </p>
         </div>
 
         <!-- Bottom Action: I Paid / Refresh -->
         <button onclick="confirmManualPaymentDone()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow active:scale-95 transition-all cursor-pointer">
-          <span>✓</span> <span id="pkgModalDoneBtnText">أتممت التحويل / تحقق من النقاط</span>
+          <span>✓</span> <span id="pkgModalDoneBtnText">I Have Sent The Payment / Check Points</span>
         </button>
       </div>
     </div>
@@ -6799,6 +6799,15 @@
           if (profPageAvatar && tgUser.photo_url) {
             const safePPhoto = sanitizeUrl(tgUser.photo_url); if (safePPhoto) profPageAvatar.innerHTML = `<img src="${safePPhoto}" class="w-full h-full rounded-full object-cover" />`;
           }
+
+          // Auto-detect player's Telegram language on first launch (English default for all non-Arabic users)
+          try {
+            if (!localStorage.getItem('crazyfarm_lang')) {
+              const tgLang = String(tgUser.language_code || '').toLowerCase();
+              currentAppLang = tgLang.startsWith('ar') ? 'ar' : 'en';
+              try { applyAppLanguage(currentAppLang); } catch(e){}
+            }
+          } catch(e){}
         }
       } catch (err) {
         console.warn('Telegram init note:', err);
@@ -9462,8 +9471,7 @@
       playSound('click');
       const myId = getEffectiveTelegramId();
       const refUrl = 'https://t.me/happyfarmHFCbot?startapp=ref_' + myId;
-      const uLang = ((window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code || navigator.language || '').toLowerCase());
-      const isAr = uLang.startsWith('ar');
+      const isAr = (typeof currentAppLang !== 'undefined' && currentAppLang === 'ar');
       const shareMsg = isAr
         ? 'انضم معي في مزرعة Crazy Farm على تيليجرام! اكسب عملات CFT الحقيقية للإيردروب القادم على شبكة TON! 🌾🪙🚀'
         : 'Join me in Crazy Farm on Telegram! Farm & earn real CFT tokens for the upcoming TON airdrop! 🌾🪙🚀';
@@ -10676,8 +10684,11 @@
 
     function openWithdrawalModal() {
       try { playSound('click'); } catch(e){}
+      const isAr = (typeof currentAppLang !== 'undefined' && currentAppLang === 'ar');
       if (!isWalletConnected || !connectedWalletAddress) {
-        alert('⚠️ برجاء ربط محفظة TON أولاً من قسم المحفظة بالأسفل قبل طلب السحب!');
+        alert(isAr
+          ? '⚠️ برجاء ربط محفظة TON أولاً من قسم المحفظة بالأسفل قبل طلب السحب!'
+          : '⚠️ Please connect your TON wallet first from the Wallet tab below before requesting a withdrawal!');
         if (tonConnectUI) {
           try { tonConnectUI.openModal(); } catch(e){}
         }
@@ -13303,7 +13314,21 @@
       }
     }
 
-    let currentAppLang = localStorage.getItem('crazyfarm_lang') || 'en';
+    // -- Language System: English default, auto-detect Telegram user's language_code unless manually chosen --
+    let currentAppLang = 'en';
+    (function() {
+      try {
+        const storedLang = localStorage.getItem('crazyfarm_lang');
+        if (storedLang === 'ar' || storedLang === 'en') {
+          currentAppLang = storedLang;
+          return;
+        }
+        const tgLang = String(window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code || '').toLowerCase();
+        currentAppLang = tgLang.startsWith('ar') ? 'ar' : 'en';
+      } catch(e) {
+        currentAppLang = 'en';
+      }
+    })();
 
     function toggleLanguage() {
       playSound('click');
@@ -13552,15 +13577,25 @@
       if (txRevokeTitle) txRevokeTitle.innerText = isAr ? 'Mint Closed / Rug-Proof (إغلاق السك والتثبيت)' : 'Mint Closed / Rug-Proof (Admin Revoked)';
       if (txRevokeDesc) txRevokeDesc.innerText = isAr ? 'تم إغلاق السك والتنازل عن العقد للأبد لضمان الأمان 100%' : 'Admin Rights Revoked & Minting Closed Permanently (100% Safe)';
 
-      // 9. TON Package Checkout Modal Localization
+      // 9. TON Package Checkout Modal & Wallet Modal Localization
+      const walletModalSubTitle = document.getElementById('walletModalSubTitle');
+      const walletModalWithdrawBtnText = document.getElementById('walletModalWithdrawBtnText');
+      if (walletModalSubTitle) walletModalSubTitle.innerText = isAr ? 'اربط محفظة TON لاستلام أرباح CFT مباشرة عند موعد السحب' : 'Connect your TON wallet to receive CFT profits directly at launch';
+      if (walletModalWithdrawBtnText) walletModalWithdrawBtnText.innerText = isAr ? 'طلب سحب CFT (Withdraw)' : 'Request CFT Withdrawal';
+
       const pkgModalTonConnectLabel = document.getElementById('pkgModalTonConnectLabel');
       const pkgModalDirectLinksLabel = document.getElementById('pkgModalDirectLinksLabel');
       const pkgModalManualLabel = document.getElementById('pkgModalManualLabel');
       const pkgModalMemoWarning = document.getElementById('pkgModalMemoWarning');
       const pkgModalDoneBtnText = document.getElementById('pkgModalDoneBtnText');
       const pkgModalPendingText = document.getElementById('pkgModalPendingText');
+      const pkgModalPendingSubText = document.getElementById('pkgModalPendingSubText');
       const pkgModalOpenWalletText = document.getElementById('pkgModalOpenWalletText');
       const pkgModalBinanceTip = document.getElementById('pkgModalBinanceTip');
+      const pkgModalMobileWalletLabel = document.getElementById('pkgModalMobileWalletLabel');
+      const pkgModalOneTapCopyLabel = document.getElementById('pkgModalOneTapCopyLabel');
+      const pkgModalCopyAddrBtn = document.getElementById('pkgModalCopyAddrBtn');
+      const pkgModalCopyMemoBtn = document.getElementById('pkgModalCopyMemoBtn');
 
       if (pkgModalTonConnectLabel) pkgModalTonConnectLabel.innerText = isAr ? '⚡ الدفع الفوري بالمحفظة (TonConnect):' : '⚡ Instant Wallet Payment (TonConnect):';
       if (pkgModalDirectLinksLabel) pkgModalDirectLinksLabel.innerText = isAr ? 'أو الفتح المباشر في أي محفظة (روابط سريعة):' : 'Or Open Directly in Your Wallet App:';
@@ -13570,7 +13605,12 @@
         : '⚠️ Important: Always include the Memo above in your transfer Comment/Memo to credit your account automatically!';
       if (pkgModalDoneBtnText) pkgModalDoneBtnText.innerText = isAr ? 'أتممت التحويل / تحقق من النقاط' : 'I Have Sent The Payment / Check Points';
       if (pkgModalPendingText) pkgModalPendingText.innerText = isAr ? 'جاري انتظار تأكيد المعاملة في تطبيق محفظتك...' : 'Waiting for confirmation in your wallet app...';
+      if (pkgModalPendingSubText) pkgModalPendingSubText.innerText = isAr ? 'إذا لم يفتح تطبيق المحفظة تلقائياً، اضغط على الزر أدناه لفتحه وتأكيد الدفع فوراً:' : "If your wallet app doesn't open automatically, tap the button below to open and confirm:";
       if (pkgModalOpenWalletText) pkgModalOpenWalletText.innerText = isAr ? 'فتح تطبيق المحفظة للتأكيد' : 'Open Wallet App to Approve';
+      if (pkgModalMobileWalletLabel) pkgModalMobileWalletLabel.innerText = isAr ? 'محفظة الهاتف' : 'Mobile Wallet';
+      if (pkgModalOneTapCopyLabel) pkgModalOneTapCopyLabel.innerText = isAr ? 'نسخ بضغطة واحدة' : '1-Tap Copy';
+      if (pkgModalCopyAddrBtn) pkgModalCopyAddrBtn.innerText = isAr ? 'نسخ العنوان' : 'Copy Address';
+      if (pkgModalCopyMemoBtn) pkgModalCopyMemoBtn.innerText = isAr ? 'نسخ Memo' : 'Copy Memo';
       if (pkgModalBinanceTip) pkgModalBinanceTip.innerText = isAr 
         ? 'تظهر المعاملة في بعض المحافظ (مثل Binance Web3) كـ «تفاعل مع عقد / Contract Interaction» لأن كافة محافظ شبكة TON مصممة كعقود ذكية. التحويل آمن ومباشر 100% كـ TON بدون أي شروط أو خصومات إضافية.' 
         : "Some wallets (such as Binance Web3) label external payments as 'Contract Interaction' because all TON wallets are smart contracts. Your transfer is 100% safe and sends TON directly.";

@@ -52,7 +52,9 @@ API_URL = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 # Supabase Cloud Database Configuration
 SUPABASE_URL = os.getenv("SUPABASE_URL", "https://jcbpgjtaoavqzwiixaha.supabase.co")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjYnBnanRhb2F2cXp3aWl4YWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMTE1MzUsImV4cCI6MjEwODY4NzUzNX0.q-HHRVzYeQFZNQfQmCpm9B33pdAiWZk95uwvMeVWcTk")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+if not SUPABASE_KEY:
+    print("[CRITICAL ERROR] SUPABASE_KEY is not set in environment or .env file! Secure Edge API calls will fail.")
 
 # 24 Hours in Milliseconds (Jurassic & Animal Farm Mining Cycle)
 MINING_CYCLE_MS = 24 * 60 * 60 * 1000  # 86,400,000 ms
@@ -177,18 +179,29 @@ def record_referral_in_supabase(inviter_id, new_user_id):
             friends_count = res.get("invited_friends_count", 1)
             print(f"🎉 [Bot] Recorded referral & deposited +20 CFT: Inviter {inviter_num} now has {new_cft} CFT and {friends_count} friends (Referred by: {new_id_num})")
 
-            # Send instant congratulatory Telegram alert to the inviter
+            # Send instant congratulatory Telegram alert to the inviter (bilingual EN/AR)
             try:
-                alert_text = (
-                    "🎉 <b>مبروك! انضم صديق جديد عبر رابط الدعوة الخاص بك!</b> 🌾\n\n"
-                    "🪙 <b>تم إيداع +20 عملة CFT فوراً في محفظتك وحسابك!</b>\n"
-                    f"👥 إجمالي أصدقائك: <b>{friends_count}</b>\n\n"
-                    "👇 اضغط على الزر أدناه لتفقد رصيدك في اللعبة:"
-                )
+                is_inviter_ar = (res.get("inviter_lang") == "ar")
+                if is_inviter_ar:
+                    alert_text = (
+                        "🎉 <b>مبروك! انضم صديق جديد عبر رابط الدعوة الخاص بك!</b> 🌾\n\n"
+                        "🪙 <b>تم إيداع +20 عملة CFT فوراً في محفظتك وحسابك!</b>\n"
+                        f"👥 إجمالي أصدقائك: <b>{friends_count}</b>\n\n"
+                        "👇 اضغط على الزر أدناه لتفقد رصيدك في اللعبة:"
+                    )
+                    btn_label = "🎮 فتح اللعبة | Crazy Farm"
+                else:
+                    alert_text = (
+                        "🎉 <b>Congratulations! A new friend joined via your invite link!</b> 🌾\n\n"
+                        "🪙 <b>+20 CFT Tokens have been credited directly to your wallet!</b>\n"
+                        f"👥 Total Invited Friends: <b>{friends_count}</b>\n\n"
+                        "👇 Tap below to open the game and check your balance:"
+                    )
+                    btn_label = "🎮 Open Crazy Farm"
                 alert_markup = {
                     "inline_keyboard": [
                         [
-                            {"text": "🎮 فتح اللعبة | Crazy Farm", "web_app": {"url": WEBAPP_URL}}
+                            {"text": btn_label, "web_app": {"url": WEBAPP_URL}}
                         ]
                     ]
                 }
