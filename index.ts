@@ -125,7 +125,12 @@ async function verifyBotSignature(req: Request, botToken: string): Promise<boole
 
 function isValidTonWallet(addr: string): boolean {
   const s = (addr || "").trim();
-  return s.length >= 48 && (s.startsWith("EQ") || s.startsWith("UQ") || s.startsWith("0:"));
+  if (s.length === 0) return false;
+  // User-friendly TON address: 2-char tag (EQ/UQ) + 46 base64url chars (48 total)
+  if (/^(EQ|UQ)[A-Za-z0-9_-]{46}$/.test(s)) return true;
+  // Raw TON address: workchain (0 or 1) + ":" + 64 hex chars
+  if (/^[01]:[0-9a-fA-F]{64}$/.test(s)) return true;
+  return false;
 }
 
 Deno.serve(async (req: Request) => {
@@ -234,12 +239,16 @@ Deno.serve(async (req: Request) => {
       const newCft = curCft + REFERRAL_REWARD_CFT;
       fd.cft_balance = newCft;
 
-      const { error } = await admin
+      const { data: updated, error } = await admin
         .from("players")
         .update({ hfc_balance: Math.floor(newCft), farms_data: fd })
-        .eq("telegram_id", inviterId);
+        .eq("telegram_id", inviterId)
+        .select();
 
       if (error) return jsonResponse({ ok: false, error: error.message }, 500);
+      if (!updated || updated.length === 0) {
+        return jsonResponse({ ok: false, error: "Inviter row not found for update" }, 500);
+      }
       return jsonResponse({
         ok: true,
         credited: true,
@@ -249,9 +258,17 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "admin_audit") {
+      // Only select fields the bot actually needs to minimize memory usage and avoid limits.
+      // bot.py only needs telegram_id, full_name, farms_data (for mining timestamps), and username.
       const [{ data: players }, { data: withdrawals }] = await Promise.all([
-        admin.from("players").select("*"),
-        admin.from("withdrawals").select("*").order("created_at", { ascending: false }),
+        admin.from("players")
+          .select("telegram_id, username, full_name, user_level, is_vip, farms_data, hfc_balance, last_active")
+          .order("last_active", { ascending: false })
+          .limit(500),
+        admin.from("withdrawals")
+          .select("id, telegram_id, amount, status, created_at")
+          .order("created_at", { ascending: false })
+          .limit(200),
       ]);
       return jsonResponse({ ok: true, players: players || [], withdrawals: withdrawals || [] });
     }
@@ -368,7 +385,8 @@ Deno.serve(async (req: Request) => {
       last_active: new Date().toISOString(),
     };
 
-    // Use update or insert explicitly instead of upsert to avoid PostgREST 400 errors
+        // Use update or insert explicitly instead of upsert to avoid PostgREST 400 errors
+    // (the original issue that prompted the 2026-12-05 RLS lockdown).
     if (existing) {
       // Player exists — update the complete row to never wipe constrained fields.
       const { error } = await admin.from("players").update(payload).eq("telegram_id", tgId);
@@ -427,10 +445,14 @@ Deno.serve(async (req: Request) => {
       const invCft = Number(invFarms.cft_balance !== undefined ? invFarms.cft_balance : (inviter.hfc_balance || 0)) + REFERRAL_REWARD_CFT;
       invFarms.cft_balance = invCft;
 
-      await admin
+      const { error } = await admin
         .from("players")
         .update({ hfc_balance: Math.floor(invCft), farms_data: invFarms })
         .eq("telegram_id", inviterId);
+      if (error) {
+        console.error("[record_referral] Failed to credit inviter:", error.message);
+        return jsonResponse({ ok: false, error: "db_error", detail: error.message }, 500);
+      }
       inviterCredited = true;
     }
 
@@ -440,23 +462,31 @@ Deno.serve(async (req: Request) => {
     myFarms.referred_by = inviterId;
     myFarms.cft_balance = myNewCft;
 
-    // Use explicit update/insert instead of upsert to avoid PostgREST 400 errors
-    if (me) {
-      const { error } = await admin.from("players")
-        .update({ hfc_balance: Math.floor(myNewCft), farms_data: myFarms, last_active: new Date().toISOString() })
-        .eq("telegram_id", tgId);
-      if (error) return jsonResponse({ ok: false, error: error.message }, 500);
-    } else {
-      const { error } = await admin.from("players").insert({
+    const newPlayerData = {
         telegram_id: tgId,
         username: tgUsername,
         full_name: tgFullName,
         hfc_balance: Math.floor(myNewCft),
         farms_data: myFarms,
         last_active: new Date().toISOString(),
-      });
-      if (error) return jsonResponse({ ok: false, error: error.message }, 500);
-    }
+      };
+
+      // Use explicit update/insert instead of upsert to avoid PostgREST 400 errors
+      if (me) {
+        const { error } = await admin.from("players")
+          .update({ hfc_balance: newPlayerData.hfc_balance, farms_data: newPlayerData.farms_data, last_active: newPlayerData.last_active })
+          .eq("telegram_id", tgId);
+        if (error) {
+          console.error("[record_referral] Failed to update new player:", error.message);
+          return jsonResponse({ ok: false, error: "db_error", detail: error.message }, 500);
+        }
+      } else {
+        const { error } = await admin.from("players").insert(newPlayerData);
+        if (error) {
+          console.error("[record_referral] Failed to create new player:", error.message);
+          return jsonResponse({ ok: false, error: "db_error", detail: error.message }, 500);
+        }
+      }
 
     return jsonResponse({ ok: true, credited: inviterCredited, new_cft_balance: myNewCft });
   }
@@ -539,7 +569,8 @@ Deno.serve(async (req: Request) => {
     pFarms.last_withdrawal_ts = nowTs;
     pFarms.last_withdrawal_time = nowTs;
 
-    const { error: updErr } = await admin
+    // Atomic guard: only update if hfc_balance is still >= amount (prevents double-spend race)
+    const { data: updatedRows, error: updErr } = await admin
       .from("players")
       .update({
         wallet_address: walletAddress,
@@ -547,10 +578,16 @@ Deno.serve(async (req: Request) => {
         farms_data: pFarms,
         last_active: new Date().toISOString(),
       })
-      .eq("telegram_id", tgId);
+      .eq("telegram_id", tgId)
+      .gte("hfc_balance", amount)
+      .select();
 
     if (updErr) {
       return jsonResponse({ ok: false, error: updErr.message }, 500);
+    }
+    if (!updatedRows || updatedRows.length === 0) {
+      // Another request already deducted the balance — reject this one
+      return jsonResponse({ ok: false, error: "Balance changed (concurrent withdrawal). Please try again." }, 409);
     }
 
     const netAmount = amount - WITHDRAW_FEE;
@@ -573,11 +610,12 @@ Deno.serve(async (req: Request) => {
       .single();
 
     if (insErr) {
-      // Rollback balance on failure
+      // Rollback balance and wallet on failure
       pFarms.cft_balance = currentCft;
+      const oldWallet = player.wallet_address || "";
       await admin
         .from("players")
-        .update({ hfc_balance: Math.floor(currentCft), farms_data: pFarms })
+        .update({ hfc_balance: Math.floor(currentCft), farms_data: pFarms, wallet_address: oldWallet })
         .eq("telegram_id", tgId);
       return jsonResponse({ ok: false, error: insErr.message }, 500);
     }
@@ -615,8 +653,7 @@ Deno.serve(async (req: Request) => {
       .eq("is_active", true)
       .maybeSingle();
 
-    // Diagnostics: confirm which project/db the lookup hits.
-    console.log("[redeem_promo] code=", code, "tgId=", tgId, "promoErr=", promoErr?.message, "promoFound=", !!promo);
+    console.log("[redeem_promo] code=", code, "promoErr=", promoErr?.message, "promoFound=", !!promo);
 
     if (promoErr) return jsonResponse({ ok: false, reason: "db_error", error: promoErr.message }, 500);
     if (!promo) {
@@ -632,7 +669,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ ok: false, reason: "expired" });
     }
 
-    // Read the FULL existing row so the upsert below is a complete,
+    // Read the FULL existing row so the credit below is a complete,
     // valid row (mirrors sync_progress) and we never wipe a field.
     const { data: player, error: playerErr } = await admin
       .from("players")
@@ -656,6 +693,34 @@ Deno.serve(async (req: Request) => {
     const rewardPts = Number(promo.reward_points) || 0;
     const rewardCft = Number(promo.reward_cft) || 0;
 
+    // ATOMIC USE-COUNTER (Optimistic Concurrency Control):
+    // Only increment if current_uses still equals the value we read.
+    // If another request consumed a use in between, .eq("current_uses", ...)
+    // matches zero rows → we detect the race and reject gracefully.
+    const { data: bumpedRows, error: useErr } = await admin
+      .from("promo_codes")
+      .update({ current_uses: Number(promo.current_uses || 0) + 1 })
+      .eq("code", code)
+      .eq("is_active", true)
+      .eq("current_uses", Number(promo.current_uses || 0))
+      .select("id");
+
+    if (useErr) {
+      console.error("promo current_uses bump failed:", useErr.message);
+      return jsonResponse({ ok: false, reason: "db_error", error: useErr.message }, 500);
+    }
+    if (!bumpedRows || bumpedRows.length === 0) {
+      // Another request incremented the counter concurrently.
+      // Re-read the promo to see if we're now over the cap.
+      const { data: freshPromo } = await admin
+        .from("promo_codes").select("current_uses, max_uses").eq("code", code).maybeSingle();
+      if (freshPromo?.max_uses && Number(freshPromo.current_uses) >= Number(freshPromo.max_uses)) {
+        return jsonResponse({ ok: false, reason: "max_uses" });
+      }
+      return jsonResponse({ ok: false, reason: "concurrent_use", detail: "Another redemption in progress, please retry" }, 409);
+    }
+
+    // Grant the reward.
     redeemed[code] = Date.now();
     pFarms.redeemed_promos = redeemed;
 
@@ -689,20 +754,24 @@ Deno.serve(async (req: Request) => {
     }
 
     if (creditErr) {
-      console.error("[redeem_promo] credit FAILED:", creditErr.message, JSON.stringify(creditFields));
-      // Don't burn a promo use when the credit failed; surface the real reason.
+      console.error("[redeem_promo] credit FAILED:", creditErr.message);
+      // Roll back the use-counter so a failed grant does not burn a use.
+      const { error: rbErr } = await admin
+        .from("promo_codes")
+        .update({ current_uses: Number(promo.current_uses || 0) })
+        .eq("code", code);
+      if (rbErr) console.error("[redeem_promo] counter rollback failed:", rbErr.message);
       return jsonResponse({ ok: false, reason: "db_error", error: creditErr.message }, 500);
     }
-    console.log("[redeem_promo] credit OK tgId=", tgId, "points=", newPoints);
+    console.log("[redeem_promo] credit OK");
 
-    // Only count the use after the credit actually landed in players.
-    const { error: useErr } = await admin
-      .from("promo_codes")
-      .update({ current_uses: Number(promo.current_uses || 0) + 1 })
-      .eq("id", promo.id);
-    if (useErr) console.error("promo current_uses bump failed:", useErr.message);
-
-    return jsonResponse({ ok: true, reward_points: rewardPts, reward_cft: rewardCft, new_points: newPoints, new_cft_balance: newCft });
+    return jsonResponse({
+      ok: true,
+      reward_points: rewardPts,
+      reward_cft: rewardCft,
+      new_points: newPoints,
+      new_cft_balance: newCft,
+    });
   }
 
   // 7. UPDATE NICKNAME
