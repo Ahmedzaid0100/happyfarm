@@ -10,6 +10,11 @@ __pycache__/
 *.ps1
 *payload*.json
 *result*.json
+players_raw.json
+current_info.json
+backups/
+*.db
+*.sqlite
 check_db.ps1
 deploy.ps1
 serve.ps1

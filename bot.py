@@ -7,6 +7,8 @@ import os
 import sys
 import time
 import json
+import hmac
+import hashlib
 import threading
 
 # Attempt to use requests (pre-installed on PythonAnywhere and handles proxies automatically)
@@ -50,7 +52,9 @@ API_URL = f"https://api.telegram.org/bot{BOT_TOKEN}"
 
 # Supabase Cloud Database Configuration
 SUPABASE_URL = os.getenv("SUPABASE_URL", "https://jcbpgjtaoavqzwiixaha.supabase.co")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpjYnBnanRhb2F2cXp3aWl4YWhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMTE1MzUsImV4cCI6MjEwODY4NzUzNX0.q-HHRVzYeQFZNQfQmCpm9B33pdAiWZk95uwvMeVWcTk")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+if not SUPABASE_KEY:
+    print("[CRITICAL ERROR] SUPABASE_KEY is not set in environment or .env file! Secure Edge API calls will fail.")
 
 # 24 Hours in Milliseconds (Jurassic & Animal Farm Mining Cycle)
 MINING_CYCLE_MS = 24 * 60 * 60 * 1000  # 86,400,000 ms
@@ -116,8 +120,48 @@ def is_arabic_user(lang_code):
         return False
     return str(lang_code).lower().startswith("ar")
 
+EDGE_API_URL = f"{SUPABASE_URL}/functions/v1/crazy-farm-api"
+
+def call_secure_edge_api(action, payload=None):
+    """Calls the secured Supabase Edge Function with an HMAC-SHA256 bot signature."""
+    if not BOT_TOKEN:
+        return None
+    ts = str(int(time.time()))
+    sig = hmac.new(BOT_TOKEN.encode("utf-8"), f"bot:{ts}".encode("utf-8"), hashlib.sha256).hexdigest()
+    headers = {
+        "apikey": SUPABASE_KEY,
+        "Authorization": f"Bearer {SUPABASE_KEY}",
+        "Content-Type": "application/json",
+        "x-bot-timestamp": ts,
+        "x-bot-signature": sig,
+    }
+    body = {"action": action}
+    if payload:
+        body.update(payload)
+    try:
+        if USE_REQUESTS and session:
+            resp = session.post(EDGE_API_URL, headers=headers, json=body, timeout=15)
+            if resp.status_code == 200:
+                return resp.json()
+            print(f"[Bot EdgeAPI] {action} status {resp.status_code}: {resp.text}")
+        else:
+            body_bytes = json.dumps(body).encode("utf-8")
+            try:
+                proxy_support = urllib.request.ProxyHandler({'http': PA_PROXY, 'https': PA_PROXY})
+                opener = urllib.request.build_opener(proxy_support)
+                req = urllib.request.Request(EDGE_API_URL, data=body_bytes, headers=headers)
+                with opener.open(req, timeout=15) as response:
+                    return json.loads(response.read().decode("utf-8"))
+            except Exception:
+                req = urllib.request.Request(EDGE_API_URL, data=body_bytes, headers=headers)
+                with urllib.request.urlopen(req, timeout=15) as response:
+                    return json.loads(response.read().decode("utf-8"))
+    except Exception as e:
+        print(f"[Bot EdgeAPI] Error calling {action}: {e}")
+    return None
+
 def record_referral_in_supabase(inviter_id, new_user_id):
-    """Credits referral in Supabase when a player starts the bot with a referral parameter."""
+    """Credits referral securely via Edge Function when a player starts the bot with a referral parameter."""
     if not inviter_id or not new_user_id:
         return
     try:
@@ -126,60 +170,67 @@ def record_referral_in_supabase(inviter_id, new_user_id):
         if inviter_num == new_id_num:
             return
 
-        url = f"{SUPABASE_URL}/rest/v1/players?telegram_id=eq.{inviter_num}&select=farms_data"
-        headers = {
-            "apikey": SUPABASE_KEY,
-            "Authorization": f"Bearer {SUPABASE_KEY}"
-        }
-        resp = session.get(url, headers=headers, timeout=12) if USE_REQUESTS and session else None
-        if resp and resp.status_code == 200:
-            rows = resp.json()
-            if rows:
-                fd = rows[0].get("farms_data") or {}
-                referred = fd.get("referred_users") or []
-                if new_id_num not in referred and str(new_id_num) not in referred:
-                    referred.append(new_id_num)
-                fd["referred_users"] = referred
-                fd["invited_friends_count"] = max(int(fd.get("invited_friends_count", 0)), len(referred))
+        res = call_secure_edge_api("bot_record_referral", {
+            "inviter_id": inviter_num,
+            "new_user_id": new_id_num
+        })
+        if res and res.get("ok") and res.get("credited"):
+            new_cft = res.get("new_cft", 0)
+            friends_count = res.get("invited_friends_count", 1)
+            print(f"🎉 [Bot] Recorded referral & deposited +20 CFT: Inviter {inviter_num} now has {new_cft} CFT and {friends_count} friends (Referred by: {new_id_num})")
 
-                patch_url = f"{SUPABASE_URL}/rest/v1/players?telegram_id=eq.{inviter_num}"
-                patch_headers = {
-                    "apikey": SUPABASE_KEY,
-                    "Authorization": f"Bearer {SUPABASE_KEY}",
-                    "Content-Type": "application/json"
+            # Send instant congratulatory Telegram alert to the inviter (bilingual EN/AR)
+            try:
+                is_inviter_ar = (res.get("inviter_lang") == "ar")
+                if is_inviter_ar:
+                    alert_text = (
+                        "🎉 <b>مبروك! انضم صديق جديد عبر رابط الدعوة الخاص بك!</b> 🌾\n\n"
+                        "🪙 <b>تم إيداع +20 عملة CFT فوراً في محفظتك وحسابك!</b>\n"
+                        f"👥 إجمالي أصدقائك: <b>{friends_count}</b>\n\n"
+                        "👇 اضغط على الزر أدناه لتفقد رصيدك في اللعبة:"
+                    )
+                    btn_label = "🎮 فتح اللعبة | Crazy Farm"
+                else:
+                    alert_text = (
+                        "🎉 <b>Congratulations! A new friend joined via your invite link!</b> 🌾\n\n"
+                        "🪙 <b>+20 CFT Tokens have been credited directly to your wallet!</b>\n"
+                        f"👥 Total Invited Friends: <b>{friends_count}</b>\n\n"
+                        "👇 Tap below to open the game and check your balance:"
+                    )
+                    btn_label = "🎮 Open Crazy Farm"
+                alert_markup = {
+                    "inline_keyboard": [
+                        [
+                            {"text": btn_label, "web_app": {"url": WEBAPP_URL}}
+                        ]
+                    ]
                 }
-                session.patch(patch_url, headers=patch_headers, json={"farms_data": fd}, timeout=12)
-                print(f"🎉 [Bot] Recorded referral: Inviter {inviter_num} now has {fd['invited_friends_count']} friends (Referred by: {new_id_num})")
+                api_request("sendMessage", {
+                    "chat_id": inviter_num,
+                    "text": alert_text,
+                    "parse_mode": "HTML",
+                    "reply_markup": alert_markup
+                })
+            except Exception as notify_err:
+                print(f"[Bot] Failed to send referral alert to inviter: {notify_err}")
     except Exception as e:
         print(f"[Bot] Error recording referral: {e}")
 
 def sync_player_profile_in_supabase(user_id, username, first_name, last_name=None):
-    """Registers or updates player's real name and username in Supabase when they interact with the bot."""
+    """Registers or updates player's real name and username securely via Edge Function."""
     if not user_id:
         return
     try:
         display_name = " ".join(filter(None, [first_name, last_name])).strip() or username or "Farmer"
         uname = username or first_name or "Farmer"
-        
-        url = f"{SUPABASE_URL}/rest/v1/players"
-        headers = {
-            "apikey": SUPABASE_KEY,
-            "Authorization": f"Bearer {SUPABASE_KEY}",
-            "Content-Type": "application/json",
-            "Prefer": "resolution=merge-duplicates"
-        }
-        payload = {
+
+        res = call_secure_edge_api("bot_sync_profile", {
             "telegram_id": int(user_id),
             "username": uname,
-            "full_name": display_name,
-            "last_active": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime())
-        }
-        if USE_REQUESTS and session:
-            resp = session.post(url, headers=headers, json=payload, timeout=10)
-            if resp.status_code in (200, 201, 204):
-                print(f"✅ [Bot] Synced real Telegram profile for {display_name} (@{uname}, ID: {user_id})")
-            else:
-                print(f"[Bot] Profile sync status: {resp.status_code} - {resp.text}")
+            "full_name": display_name
+        })
+        if res and res.get("ok"):
+            print(f"✅ [Bot] Synced real Telegram profile for {display_name} (@{uname}, ID: {user_id})")
     except Exception as e:
         print(f"[Bot] Error syncing player profile: {e}")
 
@@ -196,7 +247,7 @@ def send_welcome_message(chat_id, first_name, username, lang_code=None, ref_id=N
             "• 🐶 <b>سباق الجري RUN 3D:</b> تفادي العوائق واكسب مكافآت ونقاط فورية!\n"
             "• ⚔️ <b>حلبة قتال الحيوانات PVP:</b> معارك تكتيكية (3v3 و 5v5 و 7v7) وجوائز كبرى.\n"
             "• 🚀 <b>معززات الإعلانات اليومية:</b> أكمل 3 إعلانات واكسب +10,000 نقطة وعملات CFT يومياً!\n"
-            "• 💎 <b>إيردروب TON:</b> اربط محفظتك لتأكيد حصتك من عملات CFC في حدث التوزيع (TGE).\n\n"
+            "• 💎 <b>إيردروب TON:</b> اربط محفظتك لتأكيد حصتك من عملات CFT في حدث التوزيع (TGE).\n\n"
             f"📢 <b>قناتنا الرسمية:</b> انضم لمتابعة التحديثات والجوائز:\n👉 {CHANNEL_URL}\n\n"
             "👇 <b>اضغط على الزر أدناه لبدء اللعب الآن مباشرة:</b>"
         )
@@ -217,7 +268,7 @@ def send_welcome_message(chat_id, first_name, username, lang_code=None, ref_id=N
                 [
                     {
                         "text": "👥 دعوة الأصدقاء",
-                        "switch_inline_query": "انضم معي في مزرعة Crazy Farm! اجمع النقاط واكسب عملات CFC للإيردروب القادم على شبكة TON! 🌾"
+                        "switch_inline_query": "انضم معي في مزرعة Crazy Farm! اربح 20 عملة CFT فوراً واستعد للإيردروب على شبكة TON! 🌾🪙"
                     },
                     {
                         "text": "❓ كيفية اللعب والربح",
@@ -235,7 +286,7 @@ def send_welcome_message(chat_id, first_name, username, lang_code=None, ref_id=N
             "• 🐶 <b>3D RUN Sprint:</b> Dodge obstacles, collect rewards & sprint to victory!\n"
             "• ⚔️ <b>PVP Animal Arena:</b> Tactical squad battles (3v3, 5v5, 7v7) with big prizes.\n"
             "• 🚀 <b>Daily Mega Boosters:</b> Complete 3-ad chains to claim +10,000 Pts & CFT coins daily!\n"
-            "• 💎 <b>TON Airdrop:</b> Connect your TON wallet to secure your share of CFC tokens at TGE.\n\n"
+            "• 💎 <b>TON Airdrop:</b> Connect your TON wallet to secure your share of CFT tokens at TGE.\n\n"
             f"📢 <b>Official Channel:</b> Join for announcements & airdrop updates:\n👉 {CHANNEL_URL}\n\n"
             "👇 <b>Tap the button below to start playing:</b>"
         )
@@ -256,7 +307,7 @@ def send_welcome_message(chat_id, first_name, username, lang_code=None, ref_id=N
                 [
                     {
                         "text": "👥 Invite Friends",
-                        "switch_inline_query": "Join me in Crazy Farm! Farm points & earn CFC tokens for the upcoming TON airdrop! 🌾"
+                        "switch_inline_query": "Join me in Crazy Farm! Earn 20 CFT tokens instantly & prepare for the TON airdrop! 🌾🪙"
                     },
                     {
                         "text": "❓ How to Play & Rewards",
@@ -345,29 +396,11 @@ def send_mining_completion_notification(chat_id, first_name, completed_items, is
     return api_request("sendMessage", payload)
 
 def fetch_supabase_players(limit=250):
-    """Fetches active players from Supabase to check mining states."""
-    url = f"{SUPABASE_URL}/rest/v1/players?select=telegram_id,full_name,username,farms_data,last_active&order=last_active.desc&limit={limit}"
-    headers = {
-        "apikey": SUPABASE_KEY,
-        "Authorization": f"Bearer {SUPABASE_KEY}"
-    }
-    
-    if USE_REQUESTS and session:
-        try:
-            resp = session.get(url, headers=headers, timeout=15)
-            if resp.status_code == 200:
-                return resp.json()
-        except Exception as e:
-            print(f"[Supabase] Fetch error: {e}")
-            return []
-    else:
-        try:
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except Exception as e:
-            print(f"[Supabase] Fallback fetch error: {e}")
-            return []
+    """Fetches active players securely via Edge Function to check mining states."""
+    res = call_secure_edge_api("admin_audit")
+    if res and res.get("ok"):
+        players = res.get("players") or []
+        return players[:limit] if limit else players
     return []
 
 JURASSIC_NAMES_MAP = {
