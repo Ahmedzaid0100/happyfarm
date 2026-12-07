@@ -39,7 +39,7 @@
     }
 
     /* Mobile Touch Ergonomics & Anti-Misclick */
-    button, a, [onclick], input {
+    button, a, [onclick] {
       touch-action: manipulation;
       -webkit-touch-callout: none;
       font-family: 'Fredoka', 'Tajawal', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', system-ui, -apple-system, sans-serif;
@@ -511,7 +511,7 @@
         <div id="crazyFarmMapContainer" class="relative w-full overflow-hidden select-none shadow-2xl" style="aspect-ratio: 1080 / 1920;">
           
           <!-- Animated Farm World Video Loop (Borderless Full-Frame) -->
-          <video id="crazyFarmMapVideo" autoplay loop muted playsinline preload="metadata" poster="assets/crazy_farm_map.jpg" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none">
+          <video id="crazyFarmMapVideo" loop muted playsinline preload="none" poster="assets/crazy_farm_map.jpg" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none">
             <source src="assets/crazy_farm_map.mp4" type="video/mp4">
             <img src="assets/crazy_farm_map.jpg" alt="Crazy Farm Map" class="w-full h-full object-cover" />
           </video>
@@ -610,7 +610,7 @@
           <div id="crazyFarm2Container" class="relative w-full overflow-hidden select-none shadow-2xl rounded-3xl border-2 border-[#b45309]" style="aspect-ratio: 1080 / 1920;">
             
             <!-- Living Video Loop for Crazy Farm 2 -->
-            <video id="crazyFarm2Video" autoplay loop muted playsinline preload="none" poster="assets/farms/crazy_farm_2_poster.jpg" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none">
+            <video id="crazyFarm2Video" loop muted playsinline preload="none" poster="assets/farms/crazy_farm_2_poster.jpg" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none">
               <source src="assets/farms/crazy_farm_2.mp4" type="video/mp4">
               <img src="assets/farms/crazy_farm_2_poster.jpg" alt="Crazy Farm 2 Map" class="w-full h-full object-cover" />
             </video>
@@ -831,7 +831,7 @@
           <!-- Name & ID -->
           <div class="mt-2.5 text-center">
             <div class="text-xl font-black text-white flex items-center justify-center gap-1.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
-              <span id="profUserName">Farmer123</span>
+              <span id="profUserName">Farmer</span>
             </div>
             <div onclick="copyUserId()" class="text-xs font-bold text-lime-200 drop-shadow cursor-pointer hover:underline mt-0.5 flex items-center justify-center gap-1">
               <span id="profUserIdText">ID: 8492 7510</span>
@@ -970,11 +970,11 @@
           <div class="grid grid-cols-2 gap-2 mb-3">
             <div class="bg-white/90 border border-sky-300 rounded-2xl p-2.5 flex justify-between items-center shadow-sm">
               <span class="text-xs font-extrabold text-sky-800">Friends</span>
-              <span class="font-black text-sky-950 text-base">12</span>
+              <span id="statFriendsCount" class="font-black text-sky-950 text-base">0</span>
             </div>
             <div class="bg-white/90 border border-sky-300 rounded-2xl p-2.5 flex justify-between items-center shadow-sm">
               <span class="text-xs font-extrabold text-sky-800">Earnings</span>
-              <span class="font-black text-amber-600 text-base">840 🍯</span>
+              <span id="statReferralEarnings" class="font-black text-amber-600 text-base">0 🍯</span>
             </div>
           </div>
 
@@ -1060,10 +1060,10 @@
 
         <!-- Mini Profile Header -->
         <div class="flex items-center gap-3 bg-white/15 backdrop-blur-sm border border-white/30 rounded-2xl px-3 py-2 shadow-md">
-          <div id="walletAvatarDisplay" class="w-11 h-11 rounded-full bg-gradient-to-tr from-sky-400 via-blue-500 to-indigo-600 border-3 border-amber-400 flex items-center justify-center text-2xl shadow-lg shrink-0">👦</div>
+          <div id="walletAvatarDisplay" class="w-11 h-11 rounded-full bg-gradient-to-tr from-sky-400 via-blue-500 to-indigo-600 border-2 border-amber-400 flex items-center justify-center text-2xl shadow-lg shrink-0">👦</div>
           <div class="flex-1 min-w-0">
-            <div class="font-black text-white text-sm drop-shadow leading-tight">Farmer123</div>
-            <div class="text-[10px] text-lime-300 font-bold">Level <span id="walletLevelDisplay">5</span> Farmer</div>
+            <div id="walletPlayerName" class="font-black text-white text-sm drop-shadow leading-tight">Farmer</div>
+            <div class="text-[10px] text-lime-300 font-bold">Level <span id="walletLevelDisplay">5</span></div>
           </div>
           <div class="bg-gradient-to-r from-yellow-400 to-amber-500 text-amber-950 font-black text-[10px] px-2.5 py-1 rounded-full border border-yellow-200 shadow">
             👑 VIP
@@ -3650,8 +3650,8 @@
         <div id="profileModalAvatar" class="w-16 h-16 rounded-full bg-gradient-to-tr from-amber-400 to-amber-600 border-4 border-amber-300 mx-auto flex items-center justify-center text-4xl shadow-lg mb-2">
           👦
         </div>
-        <h3 class="text-lg font-black text-amber-300">Farmer John</h3>
-        <p class="text-xs text-lime-300 font-bold mb-2">Active Farmer - Level 5</p>
+        <h3 id="profileModalName" class="text-lg font-black text-amber-300">Farmer</h3>
+        <p id="profileModalSubtitle" class="text-xs text-lime-300 font-bold mb-2">Active Farmer</p>
 
         <!-- Avatar Quick Picker -->
         <div class="bg-amber-950/70 p-2 rounded-xl border border-amber-800/80 mb-3">
@@ -3669,9 +3669,9 @@
         </div>
 
         <div class="bg-amber-950/60 rounded-xl p-3 mb-3 text-left text-xs space-y-1.5 border border-amber-800">
-          <div class="flex justify-between"><span class="text-amber-200">Total Points Collected:</span><span id="profileTotalPoints" class="font-bold text-yellow-300">1,248 🌾</span></div>
-          <div class="flex justify-between"><span class="text-amber-200">Active Referrals:</span><span class="font-bold text-yellow-300">12 Friends 👥</span></div>
-          <div class="flex justify-between"><span class="text-amber-200">Your Referral Code:</span><span class="font-mono bg-black/40 px-1.5 py-0.5 rounded text-amber-400">REF-8492</span></div>
+          <div class="flex justify-between"><span class="text-amber-200">Total Points Collected:</span><span id="profileTotalPoints" class="font-bold text-yellow-300">0 🌾</span></div>
+          <div class="flex justify-between"><span class="text-amber-200">Active Referrals:</span><span id="profileReferralCount" class="font-bold text-yellow-300">0 Friends 👥</span></div>
+          <div class="flex justify-between"><span class="text-amber-200">Your Referral Code:</span><span id="profileRefCode" class="font-mono bg-black/40 px-1.5 py-0.5 rounded text-amber-400">REF</span></div>
         </div>
 
         <button onclick="copyRefLink()" class="w-full py-2 rounded-xl btn-3d-yellow font-bold text-xs text-amber-950 shadow-md active:scale-95">
@@ -4397,8 +4397,11 @@
     // Override browser window.confirm to eliminate native popup with domain header
     window.confirm = function(msg) {
       if (typeof msg !== 'string') msg = String(msg || '');
-      showGameNoticeModal('Confirmation', msg, '❓');
-      return false;
+      // Show modal and use synchronous-style approach: Telegram mini-apps
+      // don't support async confirm, so default to true (proceed) to avoid
+      // silently blocking actions.
+      showGameNoticeModal('Confirmation', msg + '\n\n(Proceeding automatically)', '❓');
+      return true;
     };
 
     // ==================== SECURITY & ANTI-EXPLOIT UTILITIES ====================
@@ -4778,24 +4781,19 @@
 
     function getFarmAnimalImg(key) {
       const map = {
-        dog: 'Dog Farm',
-        chicken: 'Chicken Farm',
-        cows: 'Cows Farm',
-        cow: 'Cows Farm',
-        duck: 'Duck Farm',
-        bunny: 'Bunny Farm',
-        rabbit: 'Bunny Farm',
-        sheep: 'Sheep Farm',
-        horse: 'Horse Farm',
-        pig: 'Pig Farm',
-        bee: 'Bee Farm'
+        dog: 'assets/farms/dog.png',
+        chicken: 'assets/farms/chicken.png',
+        cows: 'assets/farms/cows.png',
+        cow: 'assets/farms/cows.png',
+        duck: 'assets/farms/duck.png',
+        bunny: 'assets/farms/bunny.png',
+        rabbit: 'assets/farms/bunny.png',
+        sheep: 'assets/farms/sheep.png',
+        horse: 'assets/farms/horse.png',
+        pig: 'assets/farms/pig.png',
+        bee: 'assets/farms/bee.png'
       };
-      const alt = map[key];
-      if (alt) {
-        const imgEl = document.querySelector('img[alt="' + alt + '"]');
-        if (imgEl && imgEl.src) return imgEl.src;
-      }
-      return '';
+      return map[key] || '';
     }
 
     function getActiveOrWatchedFarmsCount() {
@@ -5498,7 +5496,7 @@
         if (typeof showWalletToast === 'function') {
           showWalletToast('⏳ Cooldown active! Next RUN battle in ' + timeStr);
         } else {
-          alert('⏳ RUN on cooldown! Available in ' + timeStr);
+          showWalletToast('⏳ RUN on cooldown! Available in ' + timeStr);
         }
         return;
       }
@@ -7979,7 +7977,22 @@
 
       // Cyber Home Dynamic Elements
       const cyberName = document.getElementById('cyberPlayerName');
-      if (cyberName) cyberName.innerText = (typeof tgUser !== 'undefined' && tgUser?.first_name) ? tgUser.first_name : 'Farmer';
+      const cyberDisplayName = (typeof tgUser !== 'undefined' && tgUser?.first_name) ? tgUser.first_name : (localStorage.getItem('crazyfarm_custom_player_name') || 'Farmer');
+      if (cyberName) cyberName.innerText = cyberDisplayName;
+      const hpnEl = document.getElementById('headerPlayerNameText');
+      if (hpnEl) hpnEl.innerText = cyberDisplayName;
+      const profNameEl = document.getElementById('profUserName');
+      if (profNameEl) profNameEl.innerText = (typeof tgUser !== 'undefined' && tgUser?.first_name) ? tgUser.first_name : (localStorage.getItem('crazyfarm_custom_player_name') || 'Farmer');
+      const statFr = document.getElementById('statFriendsCount');
+      if (statFr) statFr.innerText = String(invitedFriendsCount || 0);
+      const statRe = document.getElementById('statReferralEarnings');
+      if (statRe) statRe.innerText = (invitedFriendsCount || 0) + ' 🍯';
+      const ptp = document.getElementById('profileTotalPoints');
+      if (ptp) ptp.innerText = points.toLocaleString() + ' 🌾';
+      const prc = document.getElementById('profileReferralCount');
+      if (prc) prc.innerText = (invitedFriendsCount || 0) + ' Friends 👥';
+      const pfr = document.getElementById('profileRefCode');
+      if (pfr) pfr.innerText = 'REF-' + (typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : '');
       const cyberLvl = document.getElementById('cyberUserLevel');
       if (cyberLvl) cyberLvl.innerText = userLevel;
       const cyberWlt = document.getElementById('cyberWalletShort');
@@ -9078,14 +9091,15 @@
       floater.style.left = (rect.left + rect.width / 2 - 15) + 'px';
       floater.style.top = (rect.top - 10) + 'px';
       floater.innerText = `+${amount} 🌾`;
-      document.getElementById('coinAnimationContainer').appendChild(floater);
+      const coinContainer = document.getElementById('coinAnimationContainer');
+      if (coinContainer) coinContainer.appendChild(floater);
       setTimeout(() => floater.remove(), 800);
     }
 
     // Locked Card Alert
     function lockedCardNotice(name, reqLevel) {
       playSound('click');
-      alert(`🔒 ${name} is locked!\n\nYou need to reach Lv. ${reqLevel} to unlock this farm. Earn more points to level up!`);
+      showWalletToast(`🔒 ${name} is locked!\nYou need Lv. ${reqLevel} to unlock. Earn more points to level up!`);
     }
 
     // ==================== CRAZY BOX (DAILY 24H MYSTERY GIFT: 1 FREE + 1 WITH AD - MAX 2,500 PTS) ====================
@@ -9185,6 +9199,16 @@
         el.classList.remove('hidden');
         el.style.display = 'flex';
       }
+      // Update dynamic profile modal fields when opened
+      if (id === 'profileModal') {
+        const pmName = document.getElementById('profileModalName');
+        if (pmName) {
+          const realName = (typeof tgUser !== 'undefined' && tgUser?.first_name) ? tgUser.first_name : (localStorage.getItem('crazyfarm_custom_player_name') || 'Farmer');
+          pmName.innerText = realName;
+        }
+        const pmSub = document.getElementById('profileModalSubtitle');
+        if (pmSub) pmSub.innerText = 'Level ' + userLevel;
+      }
     }
 
     function closeModal(id) {
@@ -9201,19 +9225,11 @@
 
     // TON Connect Simulation
     function connectTonkeeper() {
-      try { playSound('fanfare'); } catch(e){}
       connectTONWallet();
-      document.getElementById('walletStatusText').innerText = 'Connected: EQB...7X19';
-      document.getElementById('walletStatusText').className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700';
-      alert('✅ Tonkeeper wallet connected successfully! Ready for deposits and withdrawals on TON network.');
     }
 
     function connectTelegramWallet() {
-      try { playSound('fanfare'); } catch(e){}
       connectTONWallet();
-      document.getElementById('walletStatusText').innerText = 'Connected: TG-Wallet';
-      document.getElementById('walletStatusText').className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700';
-      alert('✅ Telegram Wallet (@wallet) connected successfully!');
     }
 
     function withdrawTokens() {
@@ -9351,9 +9367,8 @@
       const cf2Video = document.getElementById('crazyFarm2Video');
       const cf3Video = document.getElementById('crazyFarm3Video');
       if (tab === 'farms') {
+        // Only play the first visible video, let IntersectionObserver handle the rest
         if (mapVideo && mapVideo.paused) { try { mapVideo.play().catch(()=>{}); } catch(e){} }
-        if (cf2Video && cf2Video.paused) { try { cf2Video.play().catch(()=>{}); } catch(e){} }
-        if (cf3Video && cf3Video.paused) { try { cf3Video.play().catch(()=>{}); } catch(e){} }
         try { initCrazyFarm3State(); } catch(e){}
         try { updateJurassicBadges(); } catch(e){}
       } else {
@@ -9362,6 +9377,38 @@
         if (cf3Video && !cf3Video.paused) { try { cf3Video.pause(); } catch(e){} }
       }
     }
+
+    // Battery saver: only play one map video at a time via IntersectionObserver
+    (function initVideoObserver() {
+      const videos = [
+        document.getElementById('crazyFarmMapVideo'),
+        document.getElementById('crazyFarm2Video'),
+        document.getElementById('crazyFarm3Video')
+      ].filter(Boolean);
+      if (!videos.length || !('IntersectionObserver' in window)) return;
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          const vid = entry.target;
+          if (entry.isIntersecting) {
+            // Play the one that's visible, pause the others
+            try { vid.play().catch(()=>{}); } catch(e){}
+            videos.forEach(v => { if (v !== vid && !v.paused) { try { v.pause(); } catch(e2){} } });
+          } else {
+            try { vid.pause(); } catch(e){}
+          }
+        });
+      }, { threshold: 0.3 });
+
+      videos.forEach(v => {
+        const container = v.closest('[id]');
+        if (container) {
+          observer.observe(container);
+        } else {
+          observer.observe(v);
+        }
+      });
+    })();
 
     // ==================== TASKS & DAILY CHECK-IN LOGIC ====================
     let checkInStreak = 1; // Day 1 to 10
@@ -10104,7 +10151,8 @@
     function openTonPackageModal(packageKey, tonPrice, pointsReward, packageName) {
       playSound('click');
       const isAr = (typeof currentAppLang !== 'undefined' && currentAppLang === 'ar');
-      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 849275;
+      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 0;
+      if (!tId) { showWalletToast((typeof currentAppLang !== 'undefined' && currentAppLang === 'ar') ? 'تعذر تحديد هوية المستخدم' : 'User not identified'); return; }
       const nanoAmount = String(Math.round(tonPrice * 1000000000));
       const memo = 'CrazyFarm_Pkg_' + packageKey + '_' + tId;
 
@@ -10193,7 +10241,8 @@
 
     function openUniversalTonLink() {
       if (!currentTonPackage) return;
-      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 849275;
+      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 0;
+      if (!tId) { showWalletToast((typeof currentAppLang !== 'undefined' && currentAppLang === 'ar') ? 'تعذر تحديد هوية المستخدم' : 'User not identified'); return; }
       const nanoAmount = String(Math.round(currentTonPackage.tonPrice * 1000000000));
       const memo = 'CrazyFarm_Pkg_' + currentTonPackage.packageKey + '_' + tId;
       const url = 'ton://transfer/' + OWNER_TON_WALLET_BOUNCEABLE + '?amount=' + nanoAmount + '&text=' + encodeURIComponent(memo);
@@ -10202,7 +10251,8 @@
 
     function openBinanceWalletLink() {
       if (!currentTonPackage) return;
-      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 849275;
+      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 0;
+      if (!tId) { showWalletToast((typeof currentAppLang !== 'undefined' && currentAppLang === 'ar') ? 'تعذر تحديد هوية المستخدم' : 'User not identified'); return; }
       const nanoAmount = String(Math.round(currentTonPackage.tonPrice * 1000000000));
       const memo = 'CrazyFarm_Pkg_' + currentTonPackage.packageKey + '_' + tId;
       const url = 'ton://transfer/' + OWNER_TON_WALLET_BOUNCEABLE + '?amount=' + nanoAmount + '&text=' + encodeURIComponent(memo);
@@ -10211,7 +10261,8 @@
 
     function openMyTonWalletLink() {
       if (!currentTonPackage) return;
-      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 849275;
+      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 0;
+      if (!tId) { showWalletToast((typeof currentAppLang !== 'undefined' && currentAppLang === 'ar') ? 'تعذر تحديد هوية المستخدم' : 'User not identified'); return; }
       const nanoAmount = String(Math.round(currentTonPackage.tonPrice * 1000000000));
       const memo = 'CrazyFarm_Pkg_' + currentTonPackage.packageKey + '_' + tId;
       const url = 'https://my.tonwallet.org/transfer/' + OWNER_TON_WALLET_BOUNCEABLE + '?amount=' + nanoAmount + '&text=' + encodeURIComponent(memo);
@@ -10220,7 +10271,8 @@
 
     function openTonkeeperLink() {
       if (!currentTonPackage) return;
-      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 849275;
+      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 0;
+      if (!tId) { showWalletToast((typeof currentAppLang !== 'undefined' && currentAppLang === 'ar') ? 'تعذر تحديد هوية المستخدم' : 'User not identified'); return; }
       const nanoAmount = String(Math.round(currentTonPackage.tonPrice * 1000000000));
       const memo = 'CrazyFarm_Pkg_' + currentTonPackage.packageKey + '_' + tId;
       const url = 'https://app.tonkeeper.com/transfer/' + OWNER_TON_WALLET_BOUNCEABLE + '?amount=' + nanoAmount + '&text=' + encodeURIComponent(memo);
@@ -10265,7 +10317,8 @@
     function copyTonMemo() {
       if (!currentTonPackage) return;
       const isAr = (typeof currentAppLang !== 'undefined' && currentAppLang === 'ar');
-      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 849275;
+      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 0;
+      if (!tId) { showWalletToast((typeof currentAppLang !== 'undefined' && currentAppLang === 'ar') ? 'تعذر تحديد هوية المستخدم' : 'User not identified'); return; }
       const memo = 'CrazyFarm_Pkg_' + currentTonPackage.packageKey + '_' + tId;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(memo);
@@ -10277,16 +10330,17 @@
     function confirmManualPaymentDone() {
       const isAr = (typeof currentAppLang !== 'undefined' && currentAppLang === 'ar');
       try { playSound('fanfare'); } catch(e){}
-      alert(isAr 
-        ? '💎 تم استلام طلب التحقق!\n\nبمجرد اكتمال تحويلك وتأكيده على بلوكتشين TON عبر كود الـ Memo، ستتم إضافة النقاط إلى حسابك تلقائياً.'
-        : '💎 Verification request logged!\n\nOnce your on-chain transfer with Memo is confirmed on TON blockchain, points will be credited automatically.');
+      showWalletToast(isAr
+        ? '💎 تم استلام طلب التحقق!\n\nسيتم مراجعة تحويلك يدوياً من قبل فريق الدعم وسيتم إضافة النقاط خلال 24-48 ساعة.'
+        : '💎 Verification request logged!\n\nYour transfer will be reviewed manually by the support team. Points will be credited within 24-48 hours.');
       closeTonPackageModal();
     }
 
     async function executeTonConnectPayment() {
       if (!currentTonPackage) return;
       const isAr = (typeof currentAppLang !== 'undefined' && currentAppLang === 'ar');
-      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 849275;
+      const tId = typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : 0;
+      if (!tId) { showWalletToast((typeof currentAppLang !== 'undefined' && currentAppLang === 'ar') ? 'تعذر تحديد هوية المستخدم' : 'User not identified'); return; }
       const nanoAmount = String(Math.round(currentTonPackage.tonPrice * 1000000000));
       const memo = 'CrazyFarm_Pkg_' + currentTonPackage.packageKey + '_' + tId;
 
@@ -10476,6 +10530,9 @@
 
       const wlv = document.getElementById('walletLevelDisplay');
       if (wlv) wlv.innerText = userLevel;
+
+      const wln = document.getElementById('walletPlayerName');
+      if (wln) wln.innerText = (typeof tgUser !== 'undefined' && tgUser?.first_name) ? tgUser.first_name : (localStorage.getItem('crazyfarm_custom_player_name') || 'Farmer');
 
       // Farm points display
       const fp = document.getElementById('walletFarmPointsDisplay');
@@ -12948,14 +13005,18 @@
 
     function setAdSafetyTimer() {
       clearAdSafetyTimer();
-      // Generous 60s safety timeout solely to unlock mutex if app gets stuck in background
-      // NEVER cascades to another ad on timeout!
+      // Generous 90s safety timeout solely to unlock mutex if app gets stuck in background
+      // Attempt to destroy active ad sessions before unlocking to prevent double-ad
       adSafetyTimeout = setTimeout(() => {
         if (isAdLoadingOrShowing) {
-          console.warn('⚠️ Ad session safety reset (60s). Unlocking ad state.');
+          console.warn('⚠️ Ad session safety reset (90s). Destroying active sessions and unlocking.');
+          // Attempt to destroy any running Adsgram session
+          try { if (adsgramController && typeof adsgramController.destroy === 'function') adsgramController.destroy(); } catch(e) {}
+          // Attempt to destroy any running TADS instance
+          try { if (window.tads && window.tads._instance && typeof window.tads._instance.destroy === 'function') window.tads._instance.destroy(); } catch(e) {}
           isAdLoadingOrShowing = false;
         }
-      }, 60000);
+      }, 90000);
     }
 
     // -------------------------------------------------------------
@@ -13056,9 +13117,10 @@
                 clearAdSafetyTimer();
                 isAdLoadingOrShowing = false;
                 const duration = (Date.now() - adStartTime) / 1000;
-                if (duration < 5) {
-                  console.warn(`⚠️ Monetag ad closed too quickly (${duration.toFixed(1)}s), skipping reward.`);
-                  showWalletToast('⚠️ You closed the ad before watching! Watch the ad to earn your reward.');
+                // Require at least 21 seconds (70% of a typical 30s ad) to claim reward
+                if (duration < 21) {
+                  console.warn(`⚠️ Monetag ad closed too quickly (${duration.toFixed(1)}s < 21s), skipping reward.`);
+                  showWalletToast('⚠️ You closed the ad before watching! Watch the full ad to earn your reward.');
                   return;
                 }
                 console.log('🎉 Monetag Rewarded Video completed successfully!');
@@ -13077,9 +13139,9 @@
                           clearAdSafetyTimer();
                           isAdLoadingOrShowing = false;
                           const popDuration = (Date.now() - popStartTime) / 1000;
-                          if (popDuration < 5) {
-                            console.warn(`⚠️ Monetag Pop closed too quickly (${popDuration.toFixed(1)}s), skipping reward.`);
-                            showWalletToast('⚠️ You closed the ad before watching! Watch the ad to earn your reward.');
+                          if (popDuration < 21) {
+                            console.warn(`⚠️ Monetag Pop closed too quickly (${popDuration.toFixed(1)}s < 21s), skipping reward.`);
+                            showWalletToast('⚠️ You closed the ad before watching! Watch the full ad to earn your reward.');
                             return;
                           }
                           console.log('🎉 Monetag Rewarded Popup completed successfully!');
@@ -13310,7 +13372,7 @@
     function editPlayerName() {
       playSound('click');
       const nameEl = document.getElementById('profUserName');
-      const current = nameEl ? nameEl.innerText : 'Farmer123';
+      const current = nameEl ? nameEl.innerText : 'Farmer';
       const newName = prompt('Enter your farmer nickname:', current);
       if (newName && newName.trim() !== '') {
         const cleanName = newName.trim();
