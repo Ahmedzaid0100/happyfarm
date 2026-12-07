@@ -365,7 +365,6 @@ Deno.serve(async (req: Request) => {
       if (!isValidTonWallet(reqWallet) || !validateTonChecksum(reqWallet)) {
         return jsonResponse({ ok: false, error: "Invalid TON wallet format" }, 400);
       }
-      }
       const { data: walletOwner } = await admin
         .from("players")
         .select("telegram_id")
