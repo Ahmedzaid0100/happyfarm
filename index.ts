@@ -126,21 +126,41 @@ async function verifyBotSignature(req: Request, botToken: string): Promise<boole
 function isValidTonWallet(addr: string): boolean {
   const s = (addr || "").trim();
   if (s.length === 0) return false;
-  // User-friendly TON address: 2-char tag (EQ/UQ) + 46 base64url chars (48 total)
-  if (/^(EQ|UQ)[A-Za-z0-9_-]{46}$/.test(s)) return true;
-  // Raw TON address: workchain (0 or 1) + ":" + 64 hex chars
-  if (/^[01]:[0-9a-fA-F]{64}$/.test(s)) return true;
+  // User-friendly TON address: 2-char tag (EQ/UQ/0Q/kQ) + 46 base64url chars (48 total)
+  if (/^(EQ|UQ|0Q|kQ)[A-Za-z0-9_-]{46}$/.test(s)) return true;
+  // Raw TON address: workchain (-1 or 0 or 1) + ":" + 64 hex chars
+  if (/^(-1|0|1):[0-9a-fA-F]{64}$/.test(s)) return true;
   return false;
 }
 
-// CRC16 checksum for TON address validation
-// Polynomial: 0x1021, initial value: 0xFFFF
-function crc16(data: string): number {
-  let crc = 0xffff;
-  for (let i = 0; i < data.length; i++) {
-    crc ^= data.charCodeAt(i) << 8;
+// TON Base64URL decoder to raw bytes
+function decodeBase64Url(str: string): Uint8Array | null {
+  try {
+    let b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4 !== 0) b64 += "=";
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+// CRC16-CCITT algorithm for TON (polynomial 0x1021, initial value 0x0000)
+function crc16Ton(bytes: Uint8Array): number {
+  let poly = 0x1021;
+  let crc = 0x0000;
+  for (let i = 0; i < bytes.length; i++) {
+    crc ^= bytes[i] << 8;
     for (let j = 0; j < 8; j++) {
-      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+      if ((crc & 0x8000) !== 0) {
+        crc = ((crc << 1) ^ poly) & 0xffff;
+      } else {
+        crc = (crc << 1) & 0xffff;
+      }
     }
   }
   return crc & 0xffff;
@@ -148,31 +168,21 @@ function crc16(data: string): number {
 
 function validateTonChecksum(address: string): boolean {
   const s = address.trim();
-  // Only validate user-friendly addresses (EQ/UQ prefix)
-  const m = s.match(/^([EQ|UQ])([A-Za-z0-9_-]{46})$/);
-  if (!m) return true; // Not a user-friendly address, skip checksum (raw format accepted)
-  const tag = m[1];
-  const payload = m[2];
-  // Last 2 chars of payload are the checksum, rest is data
-  const dataPart = payload.slice(0, -2);
-  const checksumHex = payload.slice(-2);
-  // Decode checksum: two base64url chars -> 1 byte each (low 4 bits of each)
-  const c1 = base64urlCharValue(dataPart.charAt(dataPart.length - 1));
-  const c2 = base64urlCharValue(checksumHex.charAt(0));
-  const c3 = base64urlCharValue(checksumHex.charAt(1));
-  if (c1 === undefined || c2 === undefined || c3 === undefined) return false;
-  const expectedCrc = ((c2 << 4) | c3) & 0xffff;
-  const computedCrc = crc16(dataPart);
-  return computedCrc === expectedCrc;
-}
+  // Raw format (-1:hex64 or 0:hex64) has no checksum
+  if (/^(-1|0|1):[0-9a-fA-F]{64}$/.test(s)) return true;
 
-function base64urlCharValue(c: string): number | undefined {
-  if (c >= "A" && c <= "Z") return c.charCodeAt(0) - 65;
-  if (c >= "a" && c <= "z") return c.charCodeAt(0) - 97 + 26;
-  if (c >= "0" && c <= "9") return c.charCodeAt(0) - 48 + 52;
-  if (c === "-") return 62;
-  if (c === "_") return 63;
-  return undefined;
+  // Must be 48-char Base64URL string starting with valid prefix
+  if (!/^(EQ|UQ|0Q|kQ)[A-Za-z0-9_-]{46}$/.test(s)) return false;
+
+  const bytes = decodeBase64Url(s);
+  // User-friendly TON address MUST decode to exactly 36 bytes (1 tag + 1 chain + 32 account + 2 crc)
+  if (!bytes || bytes.length !== 36) return false;
+
+  const dataPart = bytes.subarray(0, 34);
+  const expectedCrc = (bytes[34] << 8) | bytes[35];
+  const actualCrc = crc16Ton(dataPart);
+
+  return actualCrc === expectedCrc;
 }
 
 Deno.serve(async (req: Request) => {
