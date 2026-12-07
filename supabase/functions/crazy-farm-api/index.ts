@@ -600,11 +600,12 @@ Deno.serve(async (req: Request) => {
       .single();
 
     if (insErr) {
-      // Rollback balance on failure
+      // Rollback balance and wallet on failure
       pFarms.cft_balance = currentCft;
+      const oldWallet = player.wallet_address || "";
       await admin
         .from("players")
-        .update({ hfc_balance: Math.floor(currentCft), farms_data: pFarms })
+        .update({ hfc_balance: Math.floor(currentCft), farms_data: pFarms, wallet_address: oldWallet })
         .eq("telegram_id", tgId);
       return jsonResponse({ ok: false, error: insErr.message }, 500);
     }
