@@ -693,26 +693,31 @@ Deno.serve(async (req: Request) => {
     const rewardPts = Number(promo.reward_points) || 0;
     const rewardCft = Number(promo.reward_cft) || 0;
 
-    // ATOMIC USE-COUNTER: increment only if still under max_uses and active.
-    // .select() lets us verify a row was actually updated — if zero rows come
-    // back, the cap was hit concurrently and we must NOT grant the reward.
-    let bumpQuery = admin
+    // ATOMIC USE-COUNTER (Optimistic Concurrency Control):
+    // Only increment if current_uses still equals the value we read.
+    // If another request consumed a use in between, .eq("current_uses", ...)
+    // matches zero rows → we detect the race and reject gracefully.
+    const { data: bumpedRows, error: useErr } = await admin
       .from("promo_codes")
       .update({ current_uses: Number(promo.current_uses || 0) + 1 })
       .eq("code", code)
-      .eq("is_active", true);
-    if (promo.max_uses) {
-      bumpQuery = bumpQuery.lt("current_uses", Number(promo.max_uses));
-    }
-    const { data: bumpedRows, error: useErr } = await bumpQuery.select("id");
+      .eq("is_active", true)
+      .eq("current_uses", Number(promo.current_uses || 0))
+      .select("id");
 
     if (useErr) {
       console.error("promo current_uses bump failed:", useErr.message);
       return jsonResponse({ ok: false, reason: "db_error", error: useErr.message }, 500);
     }
     if (!bumpedRows || bumpedRows.length === 0) {
-      // Another request consumed the last use concurrently.
-      return jsonResponse({ ok: false, reason: "max_uses" });
+      // Another request incremented the counter concurrently.
+      // Re-read the promo to see if we're now over the cap.
+      const { data: freshPromo } = await admin
+        .from("promo_codes").select("current_uses, max_uses").eq("code", code).maybeSingle();
+      if (freshPromo?.max_uses && Number(freshPromo.current_uses) >= Number(freshPromo.max_uses)) {
+        return jsonResponse({ ok: false, reason: "max_uses" });
+      }
+      return jsonResponse({ ok: false, reason: "concurrent_use", detail: "Another redemption in progress, please retry" }, 409);
     }
 
     // Grant the reward.

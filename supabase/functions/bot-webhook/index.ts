@@ -25,7 +25,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const WEBAPP_URL = Deno.env.get("WEBAPP_URL") || "https://crazyfarm.space/";
 const CHANNEL_URL = Deno.env.get("CHANNEL_URL") || "https://t.me/crazyfarmgamey";
-const WEBHOOK_SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") || "crazyfarm-webhook-v1";
+const WEBHOOK_SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET");
+if (!WEBHOOK_SECRET) {
+  console.error("[CRITICAL] TELEGRAM_WEBHOOK_SECRET environment variable is missing!");
+}
 const REFERRAL_REWARD_CFT = 20;
 
 type TgFrom = {
@@ -40,13 +43,19 @@ function isArabicUser(lang?: string): boolean {
   return !!lang && String(lang).toLowerCase().startsWith("ar");
 }
 
-async function tg(method: string, token: string, body: Record<string, unknown>) {
+async function tg(method: string, token: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
   const r = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  return r.json();
+  const data = (await r.json()) as Record<string, unknown>;
+  // Throw on Telegram API failure so the caller's catch marks the batch
+  // as errored → 500 response → Telegram retries the update later.
+  if (!r.ok || data.ok !== true) {
+    throw new Error(`Telegram API error [${method}] status=${r.status}: ${String(data.description ?? "unknown")}`);
+  }
+  return data;
 }
 
 // ---------------- Welcome message (exact port of bot.py send_welcome_message)
@@ -207,12 +216,13 @@ async function handleStart(
       .maybeSingle();
 
     if (existing) {
-      await admin
+      const { error: updErr } = await admin
         .from("players")
         .update({ username: user.username || fullName, full_name: fullName, last_active: new Date().toISOString() })
         .eq("telegram_id", myId);
+      if (updErr) throw new Error(`DB update error: ${updErr.message}`);
     } else {
-      await admin
+      const { error: insErr } = await admin
         .from("players")
         .insert({
           telegram_id: myId,
@@ -225,6 +235,7 @@ async function handleStart(
           farms_data: {},
           last_active: new Date().toISOString(),
         });
+      if (insErr) throw new Error(`DB insert error: ${insErr.message}`);
     }
   }
 
@@ -282,7 +293,7 @@ Deno.serve(async (req: Request) => {
   // request that does not carry the exact header, so only genuine Telegram
   // webhooks get processed.
   const providedSecret = req.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
-  if (providedSecret !== WEBHOOK_SECRET) {
+  if (!WEBHOOK_SECRET || providedSecret !== WEBHOOK_SECRET) {
     return new Response("Forbidden", { status: 403 });
   }
 
