@@ -133,6 +133,48 @@ function isValidTonWallet(addr: string): boolean {
   return false;
 }
 
+// CRC16 checksum for TON address validation
+// Polynomial: 0x1021, initial value: 0xFFFF
+function crc16(data: string): number {
+  let crc = 0xffff;
+  for (let i = 0; i < data.length; i++) {
+    crc ^= data.charCodeAt(i) << 8;
+    for (let j = 0; j < 8; j++) {
+      crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+    }
+  }
+  return crc & 0xffff;
+}
+
+function validateTonChecksum(address: string): boolean {
+  const s = address.trim();
+  // Only validate user-friendly addresses (EQ/UQ prefix)
+  const m = s.match(/^([EQ|UQ])([A-Za-z0-9_-]{46})$/);
+  if (!m) return true; // Not a user-friendly address, skip checksum (raw format accepted)
+  const tag = m[1];
+  const payload = m[2];
+  // Last 2 chars of payload are the checksum, rest is data
+  const dataPart = payload.slice(0, -2);
+  const checksumHex = payload.slice(-2);
+  // Decode checksum: two base64url chars -> 1 byte each (low 4 bits of each)
+  const c1 = base64urlCharValue(dataPart.charAt(dataPart.length - 1));
+  const c2 = base64urlCharValue(checksumHex.charAt(0));
+  const c3 = base64urlCharValue(checksumHex.charAt(1));
+  if (c1 === undefined || c2 === undefined || c3 === undefined) return false;
+  const expectedCrc = ((c2 << 4) | c3) & 0xffff;
+  const computedCrc = crc16(dataPart);
+  return computedCrc === expectedCrc;
+}
+
+function base64urlCharValue(c: string): number | undefined {
+  if (c >= "A" && c <= "Z") return c.charCodeAt(0) - 65;
+  if (c >= "a" && c <= "z") return c.charCodeAt(0) - 97 + 26;
+  if (c >= "0" && c <= "9") return c.charCodeAt(0) - 48 + 52;
+  if (c === "-") return 62;
+  if (c === "_") return 63;
+  return undefined;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -301,18 +343,26 @@ Deno.serve(async (req: Request) => {
 
   // 2. SYNC PROGRESS
   if (action === "sync_progress") {
-    const reqPoints = Math.max(0, Math.floor(Number(body.points) || 0));
-    const reqLevel = Math.min(100, Math.max(1, Math.floor(Number(body.user_level) || 1)));
+    // Hard server-side caps — never trust client-provided points/level/CFT
+    const MAX_POINTS = 10_000_000;
+    const MAX_LEVEL = 100;
+    const MAX_CFT = 10_000_000;
+    const MAX_POINTS_DELTA = 50_000;
+    const MAX_LEVEL_DELTA = 1;
+    const MAX_CFT_DELTA = 500;
+
+    const reqPoints = Math.min(Math.max(0, Math.floor(Number(body.points) || 0)), MAX_POINTS);
+    const reqLevel = Math.min(Math.max(1, Math.floor(Number(body.user_level) || 1)), MAX_LEVEL);
     const reqIsVip = Boolean(body.is_vip);
     const reqWallet = typeof body.wallet_address === "string" ? body.wallet_address.trim() : "";
     const reqFarms = (typeof body.farms_data === "object" && body.farms_data !== null && !Array.isArray(body.farms_data))
       ? { ...(body.farms_data as Record<string, unknown>) }
       : {};
-    const reqCft = Math.max(0, Number(reqFarms.cft_balance ?? body.hfc_balance ?? 0) || 0);
+    const reqCft = Math.min(Math.max(0, Number(reqFarms.cft_balance ?? body.hfc_balance ?? 0) || 0), MAX_CFT);
     const customName = typeof body.custom_name === "string" ? body.custom_name.trim().slice(0, 40) : "";
 
     if (reqWallet) {
-      if (!isValidTonWallet(reqWallet)) {
+      if (!isValidTonWallet(reqWallet) || !validateTonChecksum(reqWallet)) {
         return jsonResponse({ ok: false, error: "Invalid TON wallet format" }, 400);
       }
       const { data: walletOwner } = await admin
@@ -336,31 +386,38 @@ Deno.serve(async (req: Request) => {
       ? (existing.farms_data as Record<string, unknown>)
       : {};
 
-    let finalPoints = reqPoints;
-    let finalCft = reqCft;
-    let finalLevel = reqLevel;
+    const oldPts = Number(existing?.points) || 0;
+    const oldCft = Number(oldFarms.cft_balance !== undefined ? oldFarms.cft_balance : (existing?.hfc_balance || 0));
+    const oldLvl = Number(existing?.user_level) || 1;
 
-    if (!existing) {
-      if (finalPoints > 50000) finalPoints = 50000;
-      if (finalCft > 100) finalCft = 100;
-      if (finalLevel > 3) finalLevel = 1;
+    // Enforce deltas so client can't inflate values beyond reasonable gameplay
+    let finalPoints = oldPts;
+    if (reqPoints <= oldPts + MAX_POINTS_DELTA) finalPoints = reqPoints;
+    else finalPoints = oldPts + MAX_POINTS_DELTA;
+
+    let finalLevel = oldLvl;
+    if (reqLevel <= oldLvl + MAX_LEVEL_DELTA) finalLevel = reqLevel;
+    else finalLevel = oldLvl + MAX_LEVEL_DELTA;
+
+    let finalCft = oldCft;
+    if (reqCft <= oldCft + MAX_CFT_DELTA) finalCft = reqCft;
+    else finalCft = oldCft + MAX_CFT_DELTA;
+
+    // Preserve server-credited CFT (e.g. referrals) and prevent stale-tab overwriting after withdrawal
+    const serverLastWithdrawTs = Number(oldFarms.last_withdrawal_ts || 0);
+    const clientLastWithdrawTs = Number(reqFarms.last_withdrawal_time || 0);
+    if (serverLastWithdrawTs > clientLastWithdrawTs) {
+      finalCft = oldCft;
     } else {
-      const oldPts = Number(existing.points) || 0;
-      const oldCft = Number(oldFarms.cft_balance !== undefined ? oldFarms.cft_balance : (existing.hfc_balance || 0));
-      const oldLvl = Number(existing.user_level) || 1;
+      if (finalCft - oldCft > MAX_CFT_DELTA) finalCft = oldCft;
+      finalCft = Math.max(finalCft, oldCft);
+    }
 
-      if (finalPoints - oldPts > 500000) finalPoints = oldPts;
-      if (finalLevel - oldLvl > 5) finalLevel = oldLvl;
-
-      // Preserve server-credited CFT (e.g. referrals) and prevent stale-tab overwriting after withdrawal
-      const serverLastWithdrawTs = Number(oldFarms.last_withdrawal_ts || 0);
-      const clientLastWithdrawTs = Number(reqFarms.last_withdrawal_time || 0);
-      if (serverLastWithdrawTs > clientLastWithdrawTs) {
-        finalCft = oldCft;
-      } else {
-        if (finalCft - oldCft > 5000) finalCft = oldCft;
-        finalCft = Math.max(finalCft, oldCft);
-      }
+    // New player limits — never allow a fresh account to start with inflated values
+    if (!existing) {
+      if (finalPoints > 10_000) finalPoints = 10_000;
+      if (finalCft > 0) finalCft = 0;
+      if (finalLevel > 1) finalLevel = 1;
     }
 
     // Preserve server-owned referral & promo fields
@@ -385,8 +442,6 @@ Deno.serve(async (req: Request) => {
       last_active: new Date().toISOString(),
     };
 
-        // Use update or insert explicitly instead of upsert to avoid PostgREST 400 errors
-    // (the original issue that prompted the 2026-12-05 RLS lockdown).
     if (existing) {
       // Player exists — update the complete row to never wipe constrained fields.
       const { error } = await admin.from("players").update(payload).eq("telegram_id", tgId);
@@ -499,7 +554,7 @@ Deno.serve(async (req: Request) => {
     if (amount < WITHDRAW_MIN || amount > WITHDRAW_MAX) {
       return jsonResponse({ ok: false, error: `Withdrawal amount must be between ${WITHDRAW_MIN} and ${WITHDRAW_MAX} CFT` }, 400);
     }
-    if (!isValidTonWallet(walletAddress)) {
+    if (!isValidTonWallet(walletAddress) || !validateTonChecksum(walletAddress)) {
       return jsonResponse({ ok: false, error: "Invalid TON wallet address" }, 400);
     }
 

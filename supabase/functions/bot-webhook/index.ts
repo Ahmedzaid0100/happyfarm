@@ -25,7 +25,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const WEBAPP_URL = Deno.env.get("WEBAPP_URL") || "https://crazyfarm.space/";
 const CHANNEL_URL = Deno.env.get("CHANNEL_URL") || "https://t.me/crazyfarmgamey";
-const WEBHOOK_SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET");
+const WEBHOOK_SECRET = Deno.env.get("WEBHOOK_SECRET");
 if (!WEBHOOK_SECRET) {
   console.error("[CRITICAL] TELEGRAM_WEBHOOK_SECRET environment variable is missing!");
 }
@@ -203,6 +203,11 @@ async function handleStart(
   if (parts.length > 1) {
     const clean = parts[1].trim().replace("ref_", "").trim();
     if (/^\d+$/.test(clean)) refId = parseInt(clean, 10);
+  }
+  // Validate referral ID if present
+  if (refId !== null && refId < 10000) {
+    console.error(`[handleStart] Invalid referral ID: ${refId} (must be >= 10000)`);
+    return; // Reject invalid referral
   }
 
   // 1) Sync the new user's profile (== bot_sync_profile)
