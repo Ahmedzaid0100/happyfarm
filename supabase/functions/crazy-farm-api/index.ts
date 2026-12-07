@@ -189,6 +189,11 @@ Deno.serve(async (req: Request) => {
           telegram_id: userId,
           username,
           full_name: fullName,
+          points: 0,
+          hfc_balance: 0,
+          user_level: 1,
+          is_vip: false,
+          farms_data: {},
           last_active: new Date().toISOString(),
         });
         if (error) return jsonResponse({ ok: false, error: error.message }, 500);
@@ -723,10 +728,15 @@ Deno.serve(async (req: Request) => {
     console.log("[redeem_promo] credit OK");
 
     // Only count the use after the credit actually landed in players.
-    const { error: useErr } = await admin
+    // Atomic guard: only bump if still under max_uses (prevents double-spend at cap)
+    const bumpQuery = admin
       .from("promo_codes")
       .update({ current_uses: Number(promo.current_uses || 0) + 1 })
       .eq("id", promo.id);
+    if (promo.max_uses) {
+      bumpQuery.lt("current_uses", Number(promo.max_uses));
+    }
+    const { error: useErr } = await bumpQuery;
     if (useErr) console.error("promo current_uses bump failed:", useErr.message);
 
     return jsonResponse({ ok: true, reward_points: rewardPts, reward_cft: rewardCft, new_points: newPoints, new_cft_balance: newCft });
