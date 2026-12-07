@@ -4274,6 +4274,17 @@
             showWalletToast(isAr ? '⏳ هذا الكود انتهت صلاحيته!' : '⏳ This promo code has expired!');
             return;
           }
+          if (promoRes.reason === 'db_error') {
+            const errMsg = promoRes.error || 'Unknown server error';
+            showWalletToast('⚠️ Server Error: ' + errMsg);
+            console.error('[promo] db_error:', errMsg);
+            return;
+          }
+          if (promoRes.reason === 'invalid') {
+            showWalletToast(isAr ? '❌ هذا الكود غير صالح أو انتهت صلاحيته! تابع قناتنا لمعرفة أحدث الأكواد 🎁' : '❌ Code is invalid or expired! Follow our channel for new codes 🎁');
+            try { playSound('pop'); } catch(e){}
+            return;
+          }
           showWalletToast(isAr ? '❌ هذا الكود غير صالح أو انتهت صلاحيته! تابع قناتنا لمعرفة أحدث الأكواد 🎁' : '❌ Code is invalid or expired! Follow our channel for new codes 🎁');
           try { playSound('pop'); } catch(e){}
           if (window.Telegram?.WebApp?.HapticFeedback) {
@@ -4285,13 +4296,19 @@
         const rewardPts = Number(promoRes.reward_points) || 0;
         const rewardCft = Number(promoRes.reward_cft) || 0;
 
+        // Guard: prevent double-counting if addPlayerPoints already added via new_points path
+        let pointsAlreadyUpdated = false;
         if (promoRes.new_points !== undefined) {
           points = Number(promoRes.new_points) || points;
+          pointsAlreadyUpdated = true;
           try {
             localStorage.setItem('crazyfarm_points', String(points));
             localStorage.setItem('crazyfarm_farm_points', String(points));
           } catch(e){}
-        } else if (rewardPts > 0) {
+        }
+
+        // Only add remaining rewardPts if not already added via new_points
+        if (!pointsAlreadyUpdated && rewardPts > 0) {
           if (typeof addPlayerPoints === 'function') {
             addPlayerPoints(rewardPts, 'promo_code', false);
           } else {
@@ -4330,7 +4347,18 @@
         }
 
         updateDisplays();
-        if (typeof queueCloudSave === 'function') queueCloudSave();
+        // Guard cloud save with AntiCheat validation before syncing to Supabase
+        if (typeof AntiCheat !== 'undefined' && AntiCheat.validateStateBeforeCloudSave) {
+          const validation = AntiCheat.validateStateBeforeCloudSave(points, cftBalance, userLevel, typeof getEffectiveTelegramId === 'function' ? getEffectiveTelegramId() : null);
+          if (validation.valid) {
+            if (typeof queueCloudSave === 'function') queueCloudSave();
+          } else {
+            console.warn('[Anti-Cheat] Blocked cloud save:', validation.reason);
+            showWalletToast('⚠️ Cloud save blocked: ' + (validation.reason || 'invalid state'));
+          }
+        } else if (typeof queueCloudSave === 'function') {
+          queueCloudSave();
+        }
 
         const ptsStr = rewardPts > 0 ? ('+' + rewardPts.toLocaleString() + ' 🌾') : '';
         const cftStr = rewardCft > 0 ? (' & +' + rewardCft + ' CFT 💎') : '';
@@ -7763,6 +7791,11 @@
       return (lvl * 5) / 86400;
     }
 
+    // Round a CFT value to 4 decimal places to prevent float drift (e.g. 13.999... → 14.0)
+    function roundCft(x) {
+      return Math.round(Number(x || 0) * 10000) / 10000;
+    }
+
     // Currently uncollected / pending mined CFT (with 24h cap & clock-spoof protection)
     function getPendingMinedCft() {
       const now = Date.now();
@@ -7775,7 +7808,7 @@
       // Hard 24h offline accumulation cap (86,400s) to prevent clock advancing exploit
       const cappedElapsedSec = Math.min(86400, elapsedSec);
       const ratePerSec = getMainFarmRatePerSec(userLevel);
-      return (cappedElapsedSec * ratePerSec) + cftTapBonus;
+      return roundCft((cappedElapsedSec * ratePerSec) + cftTapBonus);
     }
 
     // Real-Time Live Mining Ticker Loop (Runs every 250ms for smooth live counter)
@@ -14087,7 +14120,8 @@
     }
 
     async function savePlayerDataToCloud(isInitial = false) {
-      if (!dbClient) return;
+      // NOTE: cloud save goes through callSecureCloudApi (fetch), NOT dbClient,
+      // so we no longer gate on the supabase JS lib having loaded.
       const tId = getEffectiveTelegramId();
       const hasRealTg = tgUser && (tgUser.first_name || tgUser.username);
       const customName = localStorage.getItem('crazyfarm_custom_player_name');
