@@ -23,20 +23,48 @@ ALTER TABLE public.players ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.withdrawals ENABLE ROW LEVEL SECURITY;
 
 -- Restore the previous permissive policies (same as before the lockdown)
-CREATE POLICY IF NOT EXISTS "players_select_anon" ON public.players
-  FOR SELECT TO anon, authenticated USING (true);
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'players' AND policyname = 'players_select_anon'
+  ) THEN
+    CREATE POLICY "players_select_anon" ON public.players
+      FOR SELECT TO anon, authenticated USING (true);
+  END IF;
 
-CREATE POLICY IF NOT EXISTS "players_insert_anon" ON public.players
-  FOR INSERT TO anon, authenticated WITH CHECK (telegram_id >= 10000);
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'players' AND policyname = 'players_insert_anon'
+  ) THEN
+    CREATE POLICY "players_insert_anon" ON public.players
+      FOR INSERT TO anon, authenticated WITH CHECK (telegram_id >= 10000);
+  END IF;
 
-CREATE POLICY IF NOT EXISTS "players_update_anon" ON public.players
-  FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (telegram_id >= 10000);
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'players' AND policyname = 'players_update_anon'
+  ) THEN
+    CREATE POLICY "players_update_anon" ON public.players
+      FOR UPDATE TO anon, authenticated USING (true) WITH CHECK (telegram_id >= 10000);
+  END IF;
 
-CREATE POLICY IF NOT EXISTS "withdrawals_select_anon" ON public.withdrawals
-  FOR SELECT TO anon, authenticated USING (true);
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'withdrawals' AND policyname = 'withdrawals_select_anon'
+  ) THEN
+    CREATE POLICY "withdrawals_select_anon" ON public.withdrawals
+      FOR SELECT TO anon, authenticated USING (true);
+  END IF;
 
-CREATE POLICY IF NOT EXISTS "withdrawals_insert_anon" ON public.withdrawals
-  FOR INSERT TO anon, authenticated WITH CHECK (status = 'pending');
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'withdrawals' AND policyname = 'withdrawals_insert_anon'
+  ) THEN
+    CREATE POLICY "withdrawals_insert_anon" ON public.withdrawals
+      FOR INSERT TO anon, authenticated WITH CHECK (status = 'pending');
+  END IF;
+END $$;
 
 DO $$
 DECLARE

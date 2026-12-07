@@ -25,7 +25,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const WEBAPP_URL = Deno.env.get("WEBAPP_URL") || "https://crazyfarm.space/";
 const CHANNEL_URL = Deno.env.get("CHANNEL_URL") || "https://t.me/crazyfarmgamey";
-const WEBHOOK_SECRET = "crazyfarm-webhook-v1"; // MUST match the setWebhook secret_token
+const WEBHOOK_SECRET = Deno.env.get("TELEGRAM_WEBHOOK_SECRET") || "crazyfarm-webhook-v1";
 const REFERRAL_REWARD_CFT = 20;
 
 type TgFrom = {
@@ -179,7 +179,6 @@ async function creditInviter(
 }
 
 // ---------------- /start handler -------------------------------------------
-
 async function handleStart(
   admin: ReturnType<typeof createClient>,
   token: string,
@@ -200,17 +199,33 @@ async function handleStart(
   // 1) Sync the new user's profile (== bot_sync_profile)
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim() || user.username || "Farmer";
   if (myId >= 10000) {
-    await admin
+    // Use explicit update/insert instead of upsert to avoid PostgREST 400 errors
+    const { data: existing } = await admin
       .from("players")
-      .upsert(
-        {
+      .select("telegram_id")
+      .eq("telegram_id", myId)
+      .maybeSingle();
+
+    if (existing) {
+      await admin
+        .from("players")
+        .update({ username: user.username || fullName, full_name: fullName, last_active: new Date().toISOString() })
+        .eq("telegram_id", myId);
+    } else {
+      await admin
+        .from("players")
+        .insert({
           telegram_id: myId,
           username: user.username || fullName,
           full_name: fullName,
+          points: 0,
+          hfc_balance: 0,
+          user_level: 1,
+          is_vip: false,
+          farms_data: {},
           last_active: new Date().toISOString(),
-        },
-        { onConflict: "telegram_id" },
-      );
+        });
+    }
   }
 
   // 2) Credit the inviter (== bot_record_referral) + instant alert
@@ -283,7 +298,14 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  const processedUpdateIds = new Set<number>();
+  let hasError = false;
+
   for (const update of updates) {
+    const updateId = (update as { update_id?: number }).update_id;
+    if (updateId !== undefined && processedUpdateIds.has(updateId)) continue;
+    if (updateId !== undefined) processedUpdateIds.add(updateId);
+
     const msg = (update.message || null) as { chat: { id: number }; from: TgFrom; text?: string } | null;
     const cb = (update.callback_query || null) as { id: string; data?: string; from?: TgFrom } | null;
 
@@ -300,7 +322,12 @@ Deno.serve(async (req: Request) => {
       }
     } catch (e) {
       console.error("bot-webhook update error:", e);
+      hasError = true;
     }
+  }
+
+  if (hasError) {
+    return new Response("Internal Server Error", { status: 500, headers: { "Content-Type": "text/plain" } });
   }
 
   return new Response("ok", { status: 200, headers: { "Content-Type": "text/plain" } });

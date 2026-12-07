@@ -125,7 +125,12 @@ async function verifyBotSignature(req: Request, botToken: string): Promise<boole
 
 function isValidTonWallet(addr: string): boolean {
   const s = (addr || "").trim();
-  return s.length >= 48 && (s.startsWith("EQ") || s.startsWith("UQ") || s.startsWith("0:"));
+  if (s.length === 0) return false;
+  // User-friendly TON address: 2-char tag (EQ/UQ) + 46 base64url chars (48 total)
+  if (/^(EQ|UQ)[A-Za-z0-9_-]{46}$/.test(s)) return true;
+  // Raw TON address: workchain (0 or 1) + ":" + 64 hex chars
+  if (/^[01]:[0-9a-fA-F]{64}$/.test(s)) return true;
+  return false;
 }
 
 Deno.serve(async (req: Request) => {
@@ -664,7 +669,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ ok: false, reason: "expired" });
     }
 
-    // Read the FULL existing row so the upsert below is a complete,
+    // Read the FULL existing row so the credit below is a complete,
     // valid row (mirrors sync_progress) and we never wipe a field.
     const { data: player, error: playerErr } = await admin
       .from("players")
@@ -688,6 +693,29 @@ Deno.serve(async (req: Request) => {
     const rewardPts = Number(promo.reward_points) || 0;
     const rewardCft = Number(promo.reward_cft) || 0;
 
+    // ATOMIC USE-COUNTER: increment only if still under max_uses and active.
+    // .select() lets us verify a row was actually updated — if zero rows come
+    // back, the cap was hit concurrently and we must NOT grant the reward.
+    let bumpQuery = admin
+      .from("promo_codes")
+      .update({ current_uses: Number(promo.current_uses || 0) + 1 })
+      .eq("code", code)
+      .eq("is_active", true);
+    if (promo.max_uses) {
+      bumpQuery = bumpQuery.lt("current_uses", Number(promo.max_uses));
+    }
+    const { data: bumpedRows, error: useErr } = await bumpQuery.select("id");
+
+    if (useErr) {
+      console.error("promo current_uses bump failed:", useErr.message);
+      return jsonResponse({ ok: false, reason: "db_error", error: useErr.message }, 500);
+    }
+    if (!bumpedRows || bumpedRows.length === 0) {
+      // Another request consumed the last use concurrently.
+      return jsonResponse({ ok: false, reason: "max_uses" });
+    }
+
+    // Grant the reward.
     redeemed[code] = Date.now();
     pFarms.redeemed_promos = redeemed;
 
@@ -722,24 +750,23 @@ Deno.serve(async (req: Request) => {
 
     if (creditErr) {
       console.error("[redeem_promo] credit FAILED:", creditErr.message);
-      // Don't burn a promo use when the credit failed; surface the real reason.
+      // Roll back the use-counter so a failed grant does not burn a use.
+      const { error: rbErr } = await admin
+        .from("promo_codes")
+        .update({ current_uses: Number(promo.current_uses || 0) })
+        .eq("code", code);
+      if (rbErr) console.error("[redeem_promo] counter rollback failed:", rbErr.message);
       return jsonResponse({ ok: false, reason: "db_error", error: creditErr.message }, 500);
     }
     console.log("[redeem_promo] credit OK");
 
-    // Only count the use after the credit actually landed in players.
-    // Atomic guard: only bump if still under max_uses (prevents double-spend at cap)
-    const bumpQuery = admin
-      .from("promo_codes")
-      .update({ current_uses: Number(promo.current_uses || 0) + 1 })
-      .eq("id", promo.id);
-    if (promo.max_uses) {
-      bumpQuery.lt("current_uses", Number(promo.max_uses));
-    }
-    const { error: useErr } = await bumpQuery;
-    if (useErr) console.error("promo current_uses bump failed:", useErr.message);
-
-    return jsonResponse({ ok: true, reward_points: rewardPts, reward_cft: rewardCft, new_points: newPoints, new_cft_balance: newCft });
+    return jsonResponse({
+      ok: true,
+      reward_points: rewardPts,
+      reward_cft: rewardCft,
+      new_points: newPoints,
+      new_cft_balance: newCft,
+    });
   }
 
   // 7. UPDATE NICKNAME

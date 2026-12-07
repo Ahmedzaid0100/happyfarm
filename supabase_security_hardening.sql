@@ -241,15 +241,6 @@ BEGIN
     RAISE EXCEPTION 'Security Reject: Insufficient CFT balance (available: %, requested: %)', v_cft, NEW.amount;
   END IF;
 
-  v_new_cft := GREATEST(0, v_cft - NEW.amount);
-  v_farms := jsonb_set(COALESCE(v_player.farms_data, '{}'::jsonb), '{cft_balance}', to_jsonb(v_new_cft), true);
-
-  UPDATE public.players
-  SET hfc_balance = floor(v_new_cft)::bigint,
-      farms_data = v_farms,
-      last_active = now()
-  WHERE telegram_id = v_player.telegram_id;
-
   RETURN NEW;
 END;
 $$;

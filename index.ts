@@ -172,16 +172,32 @@ Deno.serve(async (req: Request) => {
       const username = String(body.username || "Farmer").slice(0, 64);
       const fullName = String(body.full_name || username || "Farmer").slice(0, 80);
 
-      const { error } = await admin.from("players").upsert(
-        {
+      // Use explicit update/insert instead of upsert to avoid PostgREST 400 errors
+      const { data: existingBotPlayer } = await admin
+        .from("players")
+        .select("telegram_id")
+        .eq("telegram_id", userId)
+        .maybeSingle();
+
+      if (existingBotPlayer) {
+        const { error } = await admin.from("players")
+          .update({ username, full_name: fullName, last_active: new Date().toISOString() })
+          .eq("telegram_id", userId);
+        if (error) return jsonResponse({ ok: false, error: error.message }, 500);
+      } else {
+        const { error } = await admin.from("players").insert({
           telegram_id: userId,
           username,
           full_name: fullName,
+          points: 0,
+          hfc_balance: 0,
+          user_level: 1,
+          is_vip: false,
+          farms_data: {},
           last_active: new Date().toISOString(),
-        },
-        { onConflict: "telegram_id" },
-      );
-      if (error) return jsonResponse({ ok: false, error: error.message }, 500);
+        });
+        if (error) return jsonResponse({ ok: false, error: error.message }, 500);
+      }
       return jsonResponse({ ok: true });
     }
 
@@ -352,8 +368,16 @@ Deno.serve(async (req: Request) => {
       last_active: new Date().toISOString(),
     };
 
-    const { error } = await admin.from("players").upsert(payload, { onConflict: "telegram_id" });
-    if (error) return jsonResponse({ ok: false, error: error.message }, 500);
+    // Use update or insert explicitly instead of upsert to avoid PostgREST 400 errors
+    if (existing) {
+      // Player exists — update the complete row to never wipe constrained fields.
+      const { error } = await admin.from("players").update(payload).eq("telegram_id", tgId);
+      if (error) return jsonResponse({ ok: false, error: error.message }, 500);
+    } else {
+      // New player — insert the complete row.
+      const { error } = await admin.from("players").insert(payload);
+      if (error) return jsonResponse({ ok: false, error: error.message }, 500);
+    }
 
     return jsonResponse({
       ok: true,
@@ -416,17 +440,23 @@ Deno.serve(async (req: Request) => {
     myFarms.referred_by = inviterId;
     myFarms.cft_balance = myNewCft;
 
-    await admin.from("players").upsert(
-      {
+    // Use explicit update/insert instead of upsert to avoid PostgREST 400 errors
+    if (me) {
+      const { error } = await admin.from("players")
+        .update({ hfc_balance: Math.floor(myNewCft), farms_data: myFarms, last_active: new Date().toISOString() })
+        .eq("telegram_id", tgId);
+      if (error) return jsonResponse({ ok: false, error: error.message }, 500);
+    } else {
+      const { error } = await admin.from("players").insert({
         telegram_id: tgId,
         username: tgUsername,
         full_name: tgFullName,
         hfc_balance: Math.floor(myNewCft),
         farms_data: myFarms,
         last_active: new Date().toISOString(),
-      },
-      { onConflict: "telegram_id" },
-    );
+      });
+      if (error) return jsonResponse({ ok: false, error: error.message }, 500);
+    }
 
     return jsonResponse({ ok: true, credited: inviterCredited, new_cft_balance: myNewCft });
   }
