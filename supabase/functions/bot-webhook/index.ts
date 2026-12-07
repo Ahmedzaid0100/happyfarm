@@ -142,10 +142,19 @@ async function creditInviter(
   }
 
   // 1) Fetch both inviter and new user (matching crazy-farm-api record_referral rules)
-  const [{ data: me }, { data: inviter }] = await Promise.all([
+  const [{ data: me, error: meErr }, { data: inviter, error: inviterErr }] = await Promise.all([
     admin.from("players").select("user_level, farms_data, hfc_balance").eq("telegram_id", newUserId).maybeSingle(),
     admin.from("players").select("user_level, farms_data, hfc_balance").eq("telegram_id", inviterId).maybeSingle(),
   ]);
+
+  if (meErr) {
+    console.error("[creditInviter] Error fetching new user:", meErr.message);
+    return { credited: false, reason: "db_error" };
+  }
+  if (inviterErr) {
+    console.error("[creditInviter] Error fetching inviter:", inviterErr.message);
+    return { credited: false, reason: "db_error" };
+  }
 
   // Rule A: Inviter must be a registered player in the game
   if (!inviter) {
@@ -214,11 +223,16 @@ async function handleStart(
   const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim() || user.username || "Farmer";
   if (myId >= 10000) {
     // Use explicit update/insert instead of upsert to avoid PostgREST 400 errors
-    const { data: existing } = await admin
+    const { data: existing, error: fetchErr } = await admin
       .from("players")
       .select("telegram_id")
       .eq("telegram_id", myId)
       .maybeSingle();
+
+    if (fetchErr) {
+      console.error("[handleStart] DB fetch error:", fetchErr.message);
+      throw new Error(`DB fetch error: ${fetchErr.message}`);
+    }
 
     if (existing) {
       const { error: updErr } = await admin
