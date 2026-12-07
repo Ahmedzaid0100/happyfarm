@@ -357,13 +357,13 @@ Deno.serve(async (req: Request) => {
     const MAX_POINTS = 10_000_000;
     const MAX_LEVEL = 100;
     const MAX_CFT = 10_000_000;
-    const MAX_POINTS_DELTA = 50_000;
+    const MAX_POINTS_DELTA = 200_000;   // per-request points cap (covers mission/TON rewards)
     const MAX_LEVEL_DELTA = 1;
     const MAX_CFT_DELTA = 500;
+    const SYNC_COOLDOWN_MS = 10_000;    // min 10s between syncs (anti-spam)
 
     const reqPoints = Math.min(Math.max(0, Math.floor(Number(body.points) || 0)), MAX_POINTS);
     const reqLevel = Math.min(Math.max(1, Math.floor(Number(body.user_level) || 1)), MAX_LEVEL);
-    const reqIsVip = Boolean(body.is_vip);
     const reqWallet = typeof body.wallet_address === "string" ? body.wallet_address.trim() : "";
     const reqFarms = (typeof body.farms_data === "object" && body.farms_data !== null && !Array.isArray(body.farms_data))
       ? { ...(body.farms_data as Record<string, unknown>) }
@@ -396,9 +396,22 @@ Deno.serve(async (req: Request) => {
       ? (existing.farms_data as Record<string, unknown>)
       : {};
 
+    // ---- Anti-spam cooldown: reject rapid-fire syncs (existing accounts only) ----
+    const lastSyncTs = Number(oldFarms.last_sync_ts || 0);
+    if (existing && lastSyncTs > 0 && (Date.now() - lastSyncTs) < SYNC_COOLDOWN_MS) {
+      return jsonResponse({
+        ok: false,
+        reason: "sync_cooldown",
+        error: "Sync too frequent, please wait a moment",
+      }, 429);
+    }
+
     const oldPts = Number(existing?.points) || 0;
     const oldCft = Number(oldFarms.cft_balance !== undefined ? oldFarms.cft_balance : (existing?.hfc_balance || 0));
     const oldLvl = Number(existing?.user_level) || 1;
+
+    // ---- is_vip is SERVER-owned: never trust the client flag ----
+    const finalIsVip = existing ? Boolean(existing.is_vip) : false;
 
     // Enforce deltas so client can't inflate values beyond reasonable gameplay
     let finalPoints = oldPts;
