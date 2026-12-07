@@ -13808,6 +13808,9 @@
       try {
         localStorage.setItem('crazyfarm_points', String(points));
         localStorage.setItem('crazyfarm_farm_points', String(points));
+        if (typeof savePlayerDataToCloud === 'function') {
+          savePlayerDataToCloud();
+        }
       } catch(e) {}
     });
 
