@@ -719,136 +719,54 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ ok: true, withdrawals: data || [] });
   }
 
-  // 6. REDEEM PROMO CODE
+  // 6. REDEEM PROMO CODE (ATOMIC via PostgreSQL RPC)
   if (action === "redeem_promo") {
     const code = String(body.code || "").trim().toUpperCase();
     if (!code) return jsonResponse({ ok: false, error: "Invalid promo code" }, 400);
 
-    const { data: promo, error: promoErr } = await admin
-      .from("promo_codes")
-      .select("*")
-      .eq("code", code)
-      .eq("is_active", true)
-      .maybeSingle();
+    const { data, error: rpcErr } = await admin.rpc("redeem_promo_atomic", {
+      p_telegram_id: tgId,
+      p_code: code,
+    });
 
-    console.log("[redeem_promo] code=", code, "promoErr=", promoErr?.message, "promoFound=", !!promo);
-
-    if (promoErr) return jsonResponse({ ok: false, reason: "db_error", error: promoErr.message }, 500);
-    if (!promo) {
-      // Distinguish "code doesn't exist at all" vs "exists but not active"
-      const { data: anyRow } = await admin.from("promo_codes").select("code").eq("code", code).maybeSingle();
-      const existsInactive = !!anyRow;
-      return jsonResponse({ ok: false, reason: "invalid", detail: existsInactive ? "inactive" : "not_found" });
-    }
-    if (promo.max_uses && Number(promo.current_uses || 0) >= Number(promo.max_uses)) {
-      return jsonResponse({ ok: false, reason: "max_uses" });
-    }
-    if (promo.expires_at && new Date(promo.expires_at) < new Date()) {
-      return jsonResponse({ ok: false, reason: "expired" });
+    if (rpcErr) {
+      console.error("[redeem_promo] RPC failed:", rpcErr.message);
+      return jsonResponse({ ok: false, reason: "db_error", error: rpcErr.message }, 500);
     }
 
-    // Read the FULL existing row so the credit below is a complete,
-    // valid row (mirrors sync_progress) and we never wipe a field.
-    const { data: player, error: playerErr } = await admin
-      .from("players")
-      .select("*")
-      .eq("telegram_id", tgId)
-      .maybeSingle();
-
-    if (playerErr) return jsonResponse({ ok: false, reason: "db_error", error: playerErr.message }, 500);
-
-    const pFarms = (player && typeof player.farms_data === "object" && player.farms_data !== null)
-      ? { ...(player.farms_data as Record<string, unknown>) }
-      : {};
-    const redeemed = (typeof pFarms.redeemed_promos === "object" && pFarms.redeemed_promos !== null)
-      ? { ...(pFarms.redeemed_promos as Record<string, number>) }
-      : {};
-
-    if (redeemed[code]) {
-      return jsonResponse({ ok: false, reason: "already_redeemed" });
-    }
-
-    const rewardPts = Number(promo.reward_points) || 0;
-    const rewardCft = Number(promo.reward_cft) || 0;
-
-    // ATOMIC USE-COUNTER (Optimistic Concurrency Control):
-    // Only increment if current_uses still equals the value we read.
-    // If another request consumed a use in between, .eq("current_uses", ...)
-    // matches zero rows → we detect the race and reject gracefully.
-    const { data: bumpedRows, error: useErr } = await admin
-      .from("promo_codes")
-      .update({ current_uses: Number(promo.current_uses || 0) + 1 })
-      .eq("code", code)
-      .eq("is_active", true)
-      .eq("current_uses", Number(promo.current_uses || 0))
-      .select("id");
-
-    if (useErr) {
-      console.error("promo current_uses bump failed:", useErr.message);
-      return jsonResponse({ ok: false, reason: "db_error", error: useErr.message }, 500);
-    }
-    if (!bumpedRows || bumpedRows.length === 0) {
-      // Another request incremented the counter concurrently.
-      // Re-read the promo to see if we're now over the cap.
-      const { data: freshPromo } = await admin
-        .from("promo_codes").select("current_uses, max_uses").eq("code", code).maybeSingle();
-      if (freshPromo?.max_uses && Number(freshPromo.current_uses) >= Number(freshPromo.max_uses)) {
-        return jsonResponse({ ok: false, reason: "max_uses" });
+    const result = (typeof data === "object" && data !== null) ? data : { ok: false, reason: "invalid" };
+    if (!result.ok) {
+      const reason = result.reason || "invalid";
+      if (reason === "invalid") return jsonResponse({ ok: false, reason: "invalid" });
+      if (reason === "max_uses") return jsonResponse({ ok: false, reason: "max_uses" });
+      if (reason === "expired") return jsonResponse({ ok: false, reason: "expired" });
+      if (reason === "already_redeemed") return jsonResponse({ ok: false, reason: "already_redeemed" });
+      if (reason === "player_not_found") {
+        const { error: insErr } = await admin.from("players").insert({
+          telegram_id: tgId,
+          username: tgUsername,
+          full_name: tgFullName,
+          points: 0,
+          hfc_balance: 0,
+          user_level: 1,
+          is_vip: false,
+          farms_data: {},
+          last_active: new Date().toISOString(),
+        });
+        if (insErr) return jsonResponse({ ok: false, reason: "db_error", error: insErr.message }, 500);
+        const { data: retryData, error: retryErr } = await admin.rpc("redeem_promo_atomic", { p_telegram_id: tgId, p_code: code });
+        if (retryErr) return jsonResponse({ ok: false, reason: "db_error", error: retryErr.message }, 500);
+        return jsonResponse({ ok: true, ...retryData });
       }
-      return jsonResponse({ ok: false, reason: "concurrent_use", detail: "Another redemption in progress, please retry" }, 409);
+      return jsonResponse({ ok: false, reason });
     }
-
-    // Grant the reward.
-    redeemed[code] = Date.now();
-    pFarms.redeemed_promos = redeemed;
-
-    const newPoints = (Number(player?.points) || 0) + rewardPts;
-    const oldCft = Number(pFarms.cft_balance !== undefined ? pFarms.cft_balance : (player?.hfc_balance || 0));
-    const newCft = oldCft + rewardCft;
-    pFarms.cft_balance = newCft;
-
-    // Build a COMPLETE field set (like sync_progress) so we never null a
-    // constrained column. Use a plain update/insert instead of an
-    // on-conflict upsert — that mechanism is what was 400-ing in PostgREST.
-    const creditFields: Record<string, unknown> = {
-      username: player?.username || tgUsername,
-      full_name: player?.full_name || tgFullName,
-      points: newPoints,
-      hfc_balance: Math.floor(newCft),
-      user_level: player?.user_level ?? 1,
-      is_vip: player?.is_vip ?? false,
-      wallet_address: player?.wallet_address ?? "",
-      farms_data: pFarms,
-      last_active: new Date().toISOString(),
-    };
-
-    let creditErr: Error | null = null;
-    if (player) {
-      const { error } = await admin.from("players").update(creditFields).eq("telegram_id", tgId);
-      creditErr = error;
-    } else {
-      const { error } = await admin.from("players").insert({ telegram_id: tgId, ...creditFields });
-      creditErr = error;
-    }
-
-    if (creditErr) {
-      console.error("[redeem_promo] credit FAILED:", creditErr.message);
-      // Roll back the use-counter so a failed grant does not burn a use.
-      const { error: rbErr } = await admin
-        .from("promo_codes")
-        .update({ current_uses: Number(promo.current_uses || 0) })
-        .eq("code", code);
-      if (rbErr) console.error("[redeem_promo] counter rollback failed:", rbErr.message);
-      return jsonResponse({ ok: false, reason: "db_error", error: creditErr.message }, 500);
-    }
-    console.log("[redeem_promo] credit OK");
 
     return jsonResponse({
       ok: true,
-      reward_points: rewardPts,
-      reward_cft: rewardCft,
-      new_points: newPoints,
-      new_cft_balance: newCft,
+      reward_points: result.reward_points || 0,
+      reward_cft: result.reward_cft || 0,
+      new_points: result.new_points || 0,
+      new_cft_balance: result.new_cft_balance || 0,
     });
   }
 
