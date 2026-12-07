@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 """
 🌾 Happy Farm - Official Telegram Bot Backend
 Production-ready bot handler optimized for standard Python and cloud platforms (PythonAnywhere, Render, VPS).
