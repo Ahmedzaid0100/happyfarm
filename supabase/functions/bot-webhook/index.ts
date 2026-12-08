@@ -117,13 +117,13 @@ function howToPlayText(lang?: string): string {
       "1. اجمع نقاطاً مجانية من مزرعة النحل وطور مستواك وحيواناتك.\n" +
       "2. العب سباق الجري 3D Runner وتفادى الحواجز واكسب مكافآت فورية.\n" +
       "3. نافس في معارك الحيوانات (3v3 و 5v5 و 7v7) لحصد مئات النقاط.\n" +
-      "4. استخدم معززات الإعلانات اليومية لكسب +3,000 نقطة وعملات CFT مجاناً.\n" +
+      "4. استخدم معززات الإعلانات اليومية لكسب +10,000 نقطة وعملات CFT مجاناً.\n" +
       "5. اربط محفظتك TON لتسجيل حصتك في توزيع الإيردروب الرسمي (TGE)!"
     : "🌾 How to Play & Reward System:\n\n" +
       "1. Collect free points from your Bee Farm and upgrade your animals.\n" +
       "2. Play the 3D Dog RUN Sprint, dodge obstacles and sprint to win.\n" +
       "3. Compete in tactical PVP arena battles (3v3, 5v5, 7v7) to win massive points.\n" +
-      "4. Complete Daily Mega Boosters to claim +3,000 Points & CFT coins daily.\n" +
+      "4. Complete Daily Mega Boosters to claim +10,000 Points & CFT coins daily.\n" +
       "5. Connect your TON wallet to register your on-chain share for TGE distribution!";
 }
 

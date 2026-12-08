@@ -681,6 +681,7 @@ Deno.serve(async (req: Request) => {
       if (reason === "cooldown") return jsonResponse({ ok: false, reason, error: "Withdrawal cooldown active: 1 withdrawal per 3 days" }, 429);
       if (reason === "level_required") return jsonResponse({ ok: false, reason, error: "Main Farm Level 5+ required" }, 403);
       if (reason === "wallet_in_use") return jsonResponse({ ok: false, reason, error: "This wallet is already associated with another withdrawal account" }, 409);
+      if (reason === "wallet_mismatch") return jsonResponse({ ok: false, reason, error: "Destination wallet does not match the wallet linked to this account" }, 409);
       if (reason === "player_not_found") return jsonResponse({ ok: false, reason, error: "Player account not found" }, 404);
       return jsonResponse({ ok: false, reason, error: "Withdrawal rejected" }, 400);
     }
