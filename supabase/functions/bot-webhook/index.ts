@@ -20,7 +20,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 //
 // One-time setup (PowerShell, see message):
 //   setWebhook  -> https://jcbpgjtaoavqzwiixaha.supabase.co/functions/v1/bot-webhook
-//   (secret_token "crazyfarm-webhook-v1") + setChatMenuButton
+//   (secret_token from WEBHOOK_SECRET env var in Supabase Secrets) + setChatMenuButton
 // ============================================================================
 
 const WEBAPP_URL = Deno.env.get("WEBAPP_URL") || "https://crazyfarm.space/";
@@ -262,6 +262,10 @@ async function handleStart(
   let refMsg: string | null = null;
   if (refId && refId !== myId) {
     const res = await creditInviter(admin, refId, myId);
+    if (res.reason === "db_error") {
+      // DB failure — throw so the webhook returns 500 and Telegram retries
+      throw new Error("[creditInviter] db_error: referral credit could not be persisted");
+    }
     if (res.credited) {
       const ar = isArabicUser(user.language_code);
       refMsg = ar
@@ -328,6 +332,9 @@ Deno.serve(async (req: Request) => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  // Cross-request idempotency: claim each update_id in the DB so a Telegram
+  // retry (re-delivery of the same batch) does not re-process / re-credit.
+  // Within a batch we also de-dupe locally to skip repeats in one payload.
   const processedUpdateIds = new Set<number>();
   let hasError = false;
 
@@ -338,6 +345,22 @@ Deno.serve(async (req: Request) => {
 
     const msg = (update.message || null) as { chat: { id: number }; from: TgFrom; text?: string } | null;
     const cb = (update.callback_query || null) as { id: string; data?: string; from?: TgFrom } | null;
+
+    // Atomically claim this update so concurrent/retired deliveries skip it.
+    let claimed = false;
+    if (updateId !== undefined) {
+      const { error: claimErr } = await admin
+        .from("bot_processed_updates")
+        .insert({ update_id: updateId })
+        .select();
+      if (claimErr) {
+        // A claim error (e.g. table missing) is non-fatal: log and continue,
+        // but do NOT treat it as a processed claim so retries still work.
+        console.error("idempotency claim error:", claimErr.message);
+      } else {
+        claimed = true; // we are the owner of this update_id
+      }
+    }
 
     try {
       if (msg && msg.text && msg.text.startsWith("/start")) {
@@ -350,7 +373,17 @@ Deno.serve(async (req: Request) => {
           show_alert: true,
         });
       }
+      // Success: keep the claim so future retries skip this update.
     } catch (e) {
+      // Failure: release the claim so a later retry can re-process it,
+      // then surface 500 to make Telegram retry the whole batch.
+      if (claimed && updateId !== undefined) {
+        const { error: relErr } = await admin
+          .from("bot_processed_updates")
+          .delete()
+          .eq("update_id", updateId);
+        if (relErr) console.error("idempotency release error:", relErr.message);
+      }
       console.error("bot-webhook update error:", e);
       hasError = true;
     }

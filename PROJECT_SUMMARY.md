@@ -18,6 +18,10 @@ Generated: 2026-11-16
 - **Owner Wallet (Canonical Bounceable EQ)**: `EQCTXhPQzNU7_kL-JiFe1BfcGYiubi1y4axkN71hQXV3DrcM`
 - **Owner TON Raw Address**: `0:935e13d0ccd53bfe42fe26215ed417dc1988ae6e2d72e1ac6437bd614175770e`
 - **CFT Jetton Master Contract**: `EQDejQtJcXIVVIueqxZq84lyWhb-PwPd3Htb6dZg2HK7NoP-`
+  > ⚠️ **Checksum mismatch** — this address fails CRC16 validation, so the game's
+  > `validateTonChecksum` rejects it (correct behavior for user-friendly addresses).
+  > If this contract must be accepted, use its raw form instead, or verify the
+  > base64url encoding against the chain before trusting the user-friendly form.
 - **Genesis Mint Tx Hash**: `bcc381cc6792edabe2b8a3ae536b85ad1483786a40be5ffceff61b185d74b2bf`
 - **Admin Revoked / Mint Closed Tx**: `fb631d5528759273a6099128be1f7d75a6d3f4cc82055fad1564e3954321b7da`
 

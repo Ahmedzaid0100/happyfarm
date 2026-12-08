@@ -53,9 +53,13 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'already_redeemed');
   END IF;
 
-  -- 4. Calculate rewards
+  -- 4. Calculate rewards (fall back to hfc_balance when farms_data.cft_balance is missing)
   v_new_points := COALESCE(v_player.points, 0) + COALESCE(v_promo.reward_points, 0);
-  v_new_cft := COALESCE((v_farms_data->>'cft_balance')::numeric, 0) + COALESCE(v_promo.reward_cft, 0);
+  v_new_cft := COALESCE(
+    (v_farms_data->>'cft_balance')::numeric,
+    COALESCE(v_player.hfc_balance, 0)::numeric,
+    0
+  ) + COALESCE(v_promo.reward_cft, 0);
 
   -- 5. Increment promo counter
   UPDATE public.promo_codes
@@ -88,3 +92,12 @@ BEGIN
   );
 END;
 $$;
+
+-- ============================================================================
+-- Restrict EXECUTE: only service_role may call this function.
+-- Revoke from PUBLIC, anon, and authenticated to prevent direct abuse.
+-- ============================================================================
+REVOKE EXECUTE ON FUNCTION public.redeem_promo_atomic(bigint, text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.redeem_promo_atomic(bigint, text) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.redeem_promo_atomic(bigint, text) FROM authenticated;
+GRANT  EXECUTE ON FUNCTION public.redeem_promo_atomic(bigint, text) TO service_role;

@@ -230,11 +230,12 @@ Deno.serve(async (req: Request) => {
       const fullName = String(body.full_name || username || "Farmer").slice(0, 80);
 
       // Use explicit update/insert instead of upsert to avoid PostgREST 400 errors
-      const { data: existingBotPlayer } = await admin
+      const { data: existingBotPlayer, error: syncErr } = await admin
         .from("players")
         .select("telegram_id")
         .eq("telegram_id", userId)
         .maybeSingle();
+      if (syncErr) return jsonResponse({ ok: false, error: syncErr.message }, 500);
 
       if (existingBotPlayer) {
         const { error } = await admin.from("players")
@@ -265,11 +266,12 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ ok: false, error: "Invalid referral IDs" }, 400);
       }
 
-      const { data: inviter } = await admin
+      const { data: inviter, error: invErr } = await admin
         .from("players")
         .select("farms_data, hfc_balance")
         .eq("telegram_id", inviterId)
         .maybeSingle();
+      if (invErr) return jsonResponse({ ok: false, error: invErr.message }, 500);
 
       if (!inviter) {
         return jsonResponse({ ok: true, credited: false, reason: "Inviter not found" });
@@ -312,7 +314,7 @@ Deno.serve(async (req: Request) => {
     if (action === "admin_audit") {
       // Only select fields the bot actually needs to minimize memory usage and avoid limits.
       // bot.py only needs telegram_id, full_name, farms_data (for mining timestamps), and username.
-      const [{ data: players }, { data: withdrawals }] = await Promise.all([
+      const [{ data: players, error: playersErr }, { data: withdrawals, error: wdErr }] = await Promise.all([
         admin.from("players")
           .select("telegram_id, username, full_name, user_level, is_vip, farms_data, hfc_balance, last_active")
           .order("last_active", { ascending: false })
@@ -322,6 +324,9 @@ Deno.serve(async (req: Request) => {
           .order("created_at", { ascending: false })
           .limit(200),
       ]);
+      if (playersErr || wdErr) {
+        return jsonResponse({ ok: false, error: (playersErr || wdErr)!.message }, 500);
+      }
       return jsonResponse({ ok: true, players: players || [], withdrawals: withdrawals || [] });
     }
 
@@ -375,22 +380,24 @@ Deno.serve(async (req: Request) => {
       if (!isValidTonWallet(reqWallet) || !validateTonChecksum(reqWallet)) {
         return jsonResponse({ ok: false, error: "Invalid TON wallet format" }, 400);
       }
-      const { data: walletOwner } = await admin
+      const { data: walletOwner, error: walletErr } = await admin
         .from("players")
         .select("telegram_id")
         .eq("wallet_address", reqWallet)
         .neq("telegram_id", tgId)
         .maybeSingle();
+      if (walletErr) return jsonResponse({ ok: false, error: walletErr.message }, 500);
       if (walletOwner) {
         return jsonResponse({ ok: false, error: "Anti-Sybil: Wallet already linked to another account" }, 409);
       }
     }
 
-    const { data: existing } = await admin
+    const { data: existing, error: syncReadErr } = await admin
       .from("players")
       .select("*")
       .eq("telegram_id", tgId)
       .maybeSingle();
+    if (syncReadErr) return jsonResponse({ ok: false, error: syncReadErr.message }, 500);
 
     const oldFarms = (existing && typeof existing.farms_data === "object" && existing.farms_data !== null)
       ? (existing.farms_data as Record<string, unknown>)
@@ -451,6 +458,7 @@ Deno.serve(async (req: Request) => {
     if (oldFarms.referred_by) reqFarms.referred_by = oldFarms.referred_by;
     if (oldFarms.redeemed_promos) reqFarms.redeemed_promos = oldFarms.redeemed_promos;
     if (oldFarms.last_withdrawal_ts) reqFarms.last_withdrawal_ts = oldFarms.last_withdrawal_ts;
+    reqFarms.last_sync_ts = Date.now();
 
     const payload: Record<string, unknown> = {
       telegram_id: tgId,
@@ -459,7 +467,7 @@ Deno.serve(async (req: Request) => {
       points: finalPoints,
       hfc_balance: Math.floor(finalCft),
       user_level: finalLevel,
-      is_vip: reqIsVip,
+      is_vip: finalIsVip,
       farms_data: reqFarms,
       wallet_address: reqWallet || (existing?.wallet_address || ""),
       last_active: new Date().toISOString(),
@@ -493,10 +501,13 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ ok: false, error: "Invalid inviter_id" }, 400);
     }
 
-    const [{ data: me }, { data: inviter }] = await Promise.all([
+    const [{ data: me, error: meErr }, { data: inviter, error: invErr2 }] = await Promise.all([
       admin.from("players").select("user_level, farms_data, hfc_balance").eq("telegram_id", tgId).maybeSingle(),
       admin.from("players").select("farms_data, hfc_balance").eq("telegram_id", inviterId).maybeSingle(),
     ]);
+    if (meErr || invErr2) {
+      return jsonResponse({ ok: false, error: (meErr || invErr2)!.message }, 500);
+    }
 
     const myFarms = (me && typeof me.farms_data === "object" && me.farms_data !== null)
       ? { ...(me.farms_data as Record<string, unknown>) }
@@ -604,36 +615,39 @@ Deno.serve(async (req: Request) => {
     }
 
     // Ensure wallet isn't owned by another account
-    const { data: otherWalletPlayer } = await admin
+    const { data: otherWalletPlayer, error: owpErr } = await admin
       .from("players")
       .select("telegram_id")
       .eq("wallet_address", walletAddress)
       .neq("telegram_id", tgId)
       .maybeSingle();
+    if (owpErr) return jsonResponse({ ok: false, error: owpErr.message }, 500);
     if (otherWalletPlayer) {
       return jsonResponse({ ok: false, error: "This TON wallet is linked to another account" }, 409);
     }
 
-    const { data: otherWithdrawalWallet } = await admin
+    const { data: otherWithdrawalWallet, error: owwErr } = await admin
       .from("withdrawals")
       .select("id")
       .eq("wallet_address", walletAddress)
       .neq("telegram_id", String(tgId))
       .neq("status", "rejected")
       .limit(1);
+    if (owwErr) return jsonResponse({ ok: false, error: owwErr.message }, 500);
     if (otherWithdrawalWallet && otherWithdrawalWallet.length > 0) {
       return jsonResponse({ ok: false, error: "This wallet is already associated with another withdrawal account" }, 409);
     }
 
     // 3-day cooldown check on server
     const cutoffIso = new Date(Date.now() - WITHDRAW_COOLDOWN_MS).toISOString();
-    const { data: recentWithdrawals } = await admin
+    const { data: recentWithdrawals, error: rwErr } = await admin
       .from("withdrawals")
       .select("id, created_at")
       .eq("telegram_id", String(tgId))
       .neq("status", "rejected")
       .gte("created_at", cutoffIso)
       .limit(1);
+    if (rwErr) return jsonResponse({ ok: false, error: rwErr.message }, 500);
     if (recentWithdrawals && recentWithdrawals.length > 0) {
       return jsonResponse({ ok: false, error: "Withdrawal cooldown active: 1 withdrawal per 3 days" }, 429);
     }
