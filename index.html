@@ -4244,13 +4244,9 @@
         if (submitBtn) submitBtn.disabled = true;
         if (submitText) submitText.innerText = isAr ? 'جاري التحقق...' : 'VERIFYING...';
 
-        // Check local redemption history to prevent double claims
-        const redeemedLocal = JSON.parse(localStorage.getItem('crazyfarm_redeemed_promos') || '{}');
-        if (redeemedLocal[code]) {
-          showWalletToast(isAr ? '✅ لقد استلمت مكافأة هذا الكود بالفعل مسبقاً!' : '✅ You have already claimed this promo code!');
-          try { playSound('click'); } catch(e){}
-          return;
-        }
+        // Always verify with server (source of truth) so stale localStorage never blocks valid codes
+        let redeemedLocal = {};
+        try { redeemedLocal = JSON.parse(localStorage.getItem('crazyfarm_redeemed_promos') || '{}'); } catch(e){}
 
         // Verify & redeem promo code securely via Edge Function
         const promoRes = await callSecureCloudApi('redeem_promo', { code });
