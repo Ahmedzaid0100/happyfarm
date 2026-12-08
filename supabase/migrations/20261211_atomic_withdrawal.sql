@@ -71,6 +71,18 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'wallet_in_use');
   END IF;
 
+  -- Bind wallet_address first (only if not yet bound) so BEFORE INSERT trigger validates cleanly,
+  -- while checking mismatch if another wallet was already bound to this account.
+  IF COALESCE(trim(v_player.wallet_address), '') <> '' AND trim(v_player.wallet_address) <> trim(p_wallet_address) THEN
+    RETURN jsonb_build_object('ok', false, 'reason', 'wallet_mismatch');
+  END IF;
+
+  IF COALESCE(trim(v_player.wallet_address), '') = '' THEN
+    UPDATE public.players
+    SET wallet_address = p_wallet_address
+    WHERE telegram_id = p_telegram_id;
+  END IF;
+
   v_new_cft := GREATEST(0, v_current_cft - p_amount);
   v_farms := v_farms
     || jsonb_build_object('cft_balance', v_new_cft)
