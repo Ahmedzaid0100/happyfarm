@@ -27,7 +27,7 @@ const WEBAPP_URL = Deno.env.get("WEBAPP_URL") || "https://crazyfarm.space/";
 const CHANNEL_URL = Deno.env.get("CHANNEL_URL") || "https://t.me/crazyfarmgamey";
 const WEBHOOK_SECRET = Deno.env.get("WEBHOOK_SECRET");
 if (!WEBHOOK_SECRET) {
-  console.error("[CRITICAL] TELEGRAM_WEBHOOK_SECRET environment variable is missing!");
+  console.error("[CRITICAL] WEBHOOK_SECRET environment variable is missing!");
 }
 const REFERRAL_REWARD_CFT = 20;
 
@@ -191,7 +191,10 @@ async function creditInviter(
     .from("players")
     .update({ hfc_balance: Math.floor(newCft), farms_data: invFarms })
     .eq("telegram_id", inviterId);
-  if (error) return { credited: false, reason: error.message };
+  if (error) {
+    console.error("[creditInviter] Error updating inviter:", error.message);
+    return { credited: false, reason: "db_error" };
+  }
 
   return { credited: true, invCft: newCft, friends: Number(invFarms.invited_friends_count || referred.length) };
 }
@@ -349,16 +352,26 @@ Deno.serve(async (req: Request) => {
     // Atomically claim this update so concurrent/retired deliveries skip it.
     let claimed = false;
     if (updateId !== undefined) {
-      const { error: claimErr } = await admin
+      const { data: claimRows, error: claimErr } = await admin
         .from("bot_processed_updates")
         .insert({ update_id: updateId })
-        .select();
+        .select("update_id");
       if (claimErr) {
-        // A claim error (e.g. table missing) is non-fatal: log and continue,
-        // but do NOT treat it as a processed claim so retries still work.
         console.error("idempotency claim error:", claimErr.message);
-      } else {
+        // A unique violation means another delivery already claimed this update.
+        if (claimErr.code === "23505") {
+          continue;
+        }
+        // Missing table, privileges, or database outages must not silently
+        // process the update again.
+        hasError = true;
+        continue;
+      } else if (claimRows && claimRows.length > 0) {
         claimed = true; // we are the owner of this update_id
+      } else {
+        console.error("idempotency claim unexpectedly returned no rows");
+        hasError = true;
+        continue;
       }
     }
 

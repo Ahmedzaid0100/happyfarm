@@ -16,4 +16,4 @@ CREATE INDEX IF NOT EXISTS idx_bot_processed_updates_time ON public.bot_processe
 REVOKE ALL ON public.bot_processed_updates FROM PUBLIC;
 REVOKE ALL ON public.bot_processed_updates FROM anon;
 REVOKE ALL ON public.bot_processed_updates FROM authenticated;
-GRANT INSERT, SELECT ON public.bot_processed_updates TO service_role;
+GRANT INSERT, SELECT, DELETE ON public.bot_processed_updates TO service_role;

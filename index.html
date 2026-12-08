@@ -13880,8 +13880,10 @@
             try { localStorage.setItem('crazyfarm_invited_friends_count', invitedFriendsCount); } catch(e){}
             if (typeof renderInviteTasks === 'function') renderInviteTasks();
           }
-          if (data.farms_data && Array.isArray(data.farms_data.watched)) {
-            watchedAnimalFarms = Array.from(new Set([...watchedAnimalFarms, ...data.farms_data.watched]));
+          if (data.farms_data && typeof data.farms_data === 'object') {
+            if (Array.isArray(data.farms_data.watched)) {
+              watchedAnimalFarms = Array.from(new Set([...watchedAnimalFarms, ...data.farms_data.watched]));
+            }
             if (data.farms_data.bee_last_collect) {
               lastBeeCollectTimestamp = Math.max(lastBeeCollectTimestamp, Number(data.farms_data.bee_last_collect) || 0);
               try { localStorage.setItem('crazyfarm_bee_last_collect', lastBeeCollectTimestamp); } catch(e){}
@@ -13890,7 +13892,10 @@
               cftLastCollectTime = Math.max(cftLastCollectTime, Number(data.farms_data.cft_last_collect) || 0);
               try { localStorage.setItem('crazyfarm_cft_last_collect', cftLastCollectTime); } catch(e){}
             }
-            if (data.farms_data.cft_balance) cftBalance = Math.max(cftBalance, Number(data.farms_data.cft_balance) || 0);
+            if (data.farms_data.cft_balance !== undefined) {
+              cftBalance = Math.round(Math.max(cftBalance, Number(data.farms_data.cft_balance) || 0) * 10000) / 10000;
+              hfcBalance = Math.floor(cftBalance + 1e-6);
+            }
             if (data.farms_data.bee_mined) beeMinedPoints = Math.max(beeMinedPoints, Number(data.farms_data.bee_mined) || 0);
             if (data.farms_data.crazy_box_last) lastCrazyBoxOpenTimestamp = Math.max(lastCrazyBoxOpenTimestamp, Number(data.farms_data.crazy_box_last) || 0);
             if (data.farms_data.pvp_cooldowns && typeof data.farms_data.pvp_cooldowns === 'object') {
@@ -14196,8 +14201,8 @@
       // ==================== ANTI-CHEAT VELOCITY & INTEGRITY CHECK ====================
       const antiCheatResult = AntiCheat.validateStateBeforeCloudSave(points, cftBalance, userLevel, tId);
       points = antiCheatResult.sanitizedPoints;
-      cftBalance = antiCheatResult.sanitizedCft;
-      hfcBalance = Math.floor(cftBalance);
+      cftBalance = Math.round((Number(antiCheatResult.sanitizedCft) || 0) * 10000) / 10000;
+      hfcBalance = Math.floor(cftBalance + 1e-6);
       if (!antiCheatResult.valid) {
         console.warn('🛡️ [Anti-Cheat] Suspicious memory/storage modification neutralized:', antiCheatResult.reason);
         updateDisplays();
@@ -14294,8 +14299,8 @@
         const res = await callSecureCloudApi('sync_progress', Object.assign({}, payload, { custom_name: customSyncName }));
         if (res && res.ok) {
           if (res.cft_balance !== undefined && Number(res.cft_balance) > cftBalance) {
-            cftBalance = Number(res.cft_balance);
-            hfcBalance = Math.floor(cftBalance);
+            cftBalance = Math.round(Number(res.cft_balance) * 10000) / 10000;
+            hfcBalance = Math.floor(cftBalance + 1e-6);
             try {
               localStorage.setItem('crazyfarm_cft_balance', String(cftBalance));
               localStorage.setItem('crazyfarm_hfc_balance', String(hfcBalance));
@@ -14308,6 +14313,10 @@
             if (typeof renderInviteTasks === 'function') renderInviteTasks();
           }
           console.log('[Cloud] Progress synced securely via Edge Function for ID:', tId);
+        } else if (res && res.reason === 'sync_cooldown') {
+          // Retry automatically after server cooldown instead of dropping progress
+          if (saveDebounceTimer) clearTimeout(saveDebounceTimer);
+          saveDebounceTimer = setTimeout(() => { savePlayerDataToCloud(); }, 3000);
         } else if (res && !res.noInitData) {
           console.warn('Cloud save response:', res?.error);
         }

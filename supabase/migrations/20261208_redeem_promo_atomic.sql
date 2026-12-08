@@ -53,10 +53,10 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'reason', 'already_redeemed');
   END IF;
 
-  -- 4. Calculate rewards (fall back to hfc_balance when farms_data.cft_balance is missing)
+  -- 4. Calculate rewards (fall back to hfc_balance when farms_data.cft_balance is missing or empty)
   v_new_points := COALESCE(v_player.points, 0) + COALESCE(v_promo.reward_points, 0);
   v_new_cft := COALESCE(
-    (v_farms_data->>'cft_balance')::numeric,
+    NULLIF(v_farms_data->>'cft_balance', '')::numeric,
     COALESCE(v_player.hfc_balance, 0)::numeric,
     0
   ) + COALESCE(v_promo.reward_cft, 0);

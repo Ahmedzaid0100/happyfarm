@@ -312,15 +312,14 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "admin_audit") {
-      // Only select fields the bot actually needs to minimize memory usage and avoid limits.
-      // bot.py only needs telegram_id, full_name, farms_data (for mining timestamps), and username.
+      // Include points and wallet_address for complete admin audits
       const [{ data: players, error: playersErr }, { data: withdrawals, error: wdErr }] = await Promise.all([
         admin.from("players")
-          .select("telegram_id, username, full_name, user_level, is_vip, farms_data, hfc_balance, last_active")
+          .select("telegram_id, username, full_name, points, user_level, is_vip, farms_data, hfc_balance, wallet_address, last_active")
           .order("last_active", { ascending: false })
           .limit(500),
         admin.from("withdrawals")
-          .select("id, telegram_id, amount, status, created_at")
+          .select("id, telegram_id, wallet_address, amount, fee, net_amount, status, created_at")
           .order("created_at", { ascending: false })
           .limit(200),
       ]);
@@ -362,10 +361,10 @@ Deno.serve(async (req: Request) => {
     const MAX_POINTS = 10_000_000;
     const MAX_LEVEL = 100;
     const MAX_CFT = 10_000_000;
-    const MAX_POINTS_DELTA = 200_000;   // per-request points cap (covers mission/TON rewards)
-    const MAX_LEVEL_DELTA = 1;
-    const MAX_CFT_DELTA = 500;
-    const SYNC_COOLDOWN_MS = 10_000;    // min 10s between syncs (anti-spam)
+    const MAX_POINTS_DELTA = 500_000;   // per-request points cap (covers mission/TON/holding rewards)
+    const MAX_LEVEL_DELTA = 5;
+    const MAX_CFT_DELTA = 2500;         // covers invite milestones up to 100 friends (+2000 CFT)
+    const SYNC_COOLDOWN_MS = 2_000;     // min 2s between syncs (prevents burst spam without dropping legitimate saves)
 
     const reqPoints = Math.min(Math.max(0, Math.floor(Number(body.points) || 0)), MAX_POINTS);
     const reqLevel = Math.min(Math.max(1, Math.floor(Number(body.user_level) || 1)), MAX_LEVEL);
@@ -443,12 +442,15 @@ Deno.serve(async (req: Request) => {
       finalCft = Math.max(finalCft, oldCft);
     }
 
-    // New player limits — never allow a fresh account to start with inflated values
+    // New player limits — allow initial tap/tasks/check-in gains before first sync without wiping CFT
     if (!existing) {
-      if (finalPoints > 10_000) finalPoints = 10_000;
-      if (finalCft > 0) finalCft = 0;
-      if (finalLevel > 1) finalLevel = 1;
+      if (finalPoints > 25_000) finalPoints = 25_000;
+      if (finalCft > 50) finalCft = 50;
+      if (finalLevel > 2) finalLevel = 2;
     }
+
+    // Round CFT cleanly to 4 decimals so 13.999999999999957 becomes 14.0
+    finalCft = Math.round(finalCft * 10000) / 10000;
 
     // Preserve server-owned referral & promo fields
     const referredUsers = Array.isArray(oldFarms.referred_users) ? oldFarms.referred_users : [];
@@ -465,7 +467,7 @@ Deno.serve(async (req: Request) => {
       username: tgUsername,
       full_name: customName || tgFullName,
       points: finalPoints,
-      hfc_balance: Math.floor(finalCft),
+      hfc_balance: Math.floor(finalCft + 1e-6),
       user_level: finalLevel,
       is_vip: finalIsVip,
       farms_data: reqFarms,
@@ -600,8 +602,12 @@ Deno.serve(async (req: Request) => {
       .eq("telegram_id", tgId)
       .maybeSingle();
 
-    if (pErr || !player) {
-      return jsonResponse({ ok: false, error: "Player account not found" }, 404);
+    if (pErr) {
+      console.error("[submit_withdrawal] Player fetch failed:", pErr.message);
+      return jsonResponse({ ok: false, reason: "db_error", error: pErr.message }, 500);
+    }
+    if (!player) {
+      return jsonResponse({ ok: false, reason: "player_not_found", error: "Player account not found" }, 404);
     }
     if (Number(player.user_level || 1) < 5) {
       return jsonResponse({ ok: false, error: `Main Farm Level 5+ required (current: Lv.${player.user_level || 1})` }, 403);
@@ -652,73 +658,38 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ ok: false, error: "Withdrawal cooldown active: 1 withdrawal per 3 days" }, 429);
     }
 
-    const currentCft = Number(pFarms.cft_balance !== undefined ? pFarms.cft_balance : (player.hfc_balance || 0));
-    if (currentCft < amount) {
-      return jsonResponse({ ok: false, error: `Insufficient CFT balance (${currentCft.toFixed(2)} < ${amount})` }, 400);
-    }
-
-    const newCft = Math.max(0, currentCft - amount);
-    const nowTs = Date.now();
-    pFarms.cft_balance = newCft;
-    pFarms.last_withdrawal_ts = nowTs;
-    pFarms.last_withdrawal_time = nowTs;
-
-    // Atomic guard: only update if hfc_balance is still >= amount (prevents double-spend race)
-    const { data: updatedRows, error: updErr } = await admin
-      .from("players")
-      .update({
-        wallet_address: walletAddress,
-        hfc_balance: Math.floor(newCft),
-        farms_data: pFarms,
-        last_active: new Date().toISOString(),
-      })
-      .eq("telegram_id", tgId)
-      .gte("hfc_balance", amount)
-      .select();
-
-    if (updErr) {
-      return jsonResponse({ ok: false, error: updErr.message }, 500);
-    }
-    if (!updatedRows || updatedRows.length === 0) {
-      // Another request already deducted the balance — reject this one
-      return jsonResponse({ ok: false, error: "Balance changed (concurrent withdrawal). Please try again." }, 409);
-    }
-
     const netAmount = amount - WITHDRAW_FEE;
-    const withdrawalRow = {
-      telegram_id: String(tgId),
-      username: tgUsername,
-      full_name: tgFullName,
-      wallet_address: walletAddress,
-      amount,
-      fee: WITHDRAW_FEE,
-      net_amount: netAmount,
-      status: "pending",
-      created_at: new Date().toISOString(),
-    };
+    const { data, error: withdrawalErr } = await admin.rpc("submit_withdrawal_atomic", {
+      p_telegram_id: tgId,
+      p_username: tgUsername,
+      p_full_name: tgFullName,
+      p_wallet_address: walletAddress,
+      p_amount: amount,
+      p_fee: WITHDRAW_FEE,
+      p_net_amount: netAmount,
+    });
+    if (withdrawalErr) {
+      return jsonResponse({ ok: false, reason: "db_error", error: withdrawalErr.message }, 500);
+    }
 
-    const { data: insertedW, error: insErr } = await admin
-      .from("withdrawals")
-      .insert(withdrawalRow)
-      .select()
-      .single();
-
-    if (insErr) {
-      // Rollback balance and wallet on failure
-      pFarms.cft_balance = currentCft;
-      const oldWallet = player.wallet_address || "";
-      await admin
-        .from("players")
-        .update({ hfc_balance: Math.floor(currentCft), farms_data: pFarms, wallet_address: oldWallet })
-        .eq("telegram_id", tgId);
-      return jsonResponse({ ok: false, error: insErr.message }, 500);
+    const result = (typeof data === "object" && data !== null)
+      ? data as Record<string, unknown>
+      : { ok: false, reason: "invalid" };
+    if (!result.ok) {
+      const reason = String(result.reason || "invalid");
+      if (reason === "insufficient_balance") return jsonResponse({ ok: false, reason, error: "Insufficient CFT balance" }, 400);
+      if (reason === "cooldown") return jsonResponse({ ok: false, reason, error: "Withdrawal cooldown active: 1 withdrawal per 3 days" }, 429);
+      if (reason === "level_required") return jsonResponse({ ok: false, reason, error: "Main Farm Level 5+ required" }, 403);
+      if (reason === "wallet_in_use") return jsonResponse({ ok: false, reason, error: "This wallet is already associated with another withdrawal account" }, 409);
+      if (reason === "player_not_found") return jsonResponse({ ok: false, reason, error: "Player account not found" }, 404);
+      return jsonResponse({ ok: false, reason, error: "Withdrawal rejected" }, 400);
     }
 
     return jsonResponse({
       ok: true,
-      withdrawal: insertedW || withdrawalRow,
-      new_cft_balance: newCft,
-      last_withdrawal_time: nowTs,
+      withdrawal: result.withdrawal,
+      new_cft_balance: result.new_cft_balance,
+      last_withdrawal_time: result.last_withdrawal_time,
     });
   }
 
