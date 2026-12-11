@@ -878,15 +878,15 @@
       <!-- ==================== 2b. GAMES VIEW ==================== -->
       <div id="gamesView" style="display: none;" class="space-y-3.5 pb-12">
         <!-- Top Title Banner: Games -->
-        <div class="bg-[#2c1303]/85 backdrop-blur-md border border-amber-400/40 rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg">
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-700/75 rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg">
           <div class="flex items-center gap-2.5">
             <span class="text-2xl filter drop-shadow">🎮</span>
             <div>
-              <h2 class="text-base sm:text-lg font-black text-yellow-300 uppercase tracking-wide leading-none drop-shadow" style="font-family: 'Fredoka', cursive;">Farm Games</h2>
-              <p class="text-[10px] text-amber-200/80 font-bold mt-0.5">Play, Spin &amp; Battle to earn rewards</p>
+              <h2 class="text-base sm:text-lg font-black text-slate-100 uppercase tracking-wide leading-none" style="font-family: 'Fredoka', cursive;">Farm Games</h2>
+              <p class="text-[10px] text-slate-400 font-bold mt-0.5">Play, Spin, Battle &amp; Claim Daily Gift</p>
             </div>
           </div>
-          <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black">5 Games</span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[10px] font-black">6 Items</span>
         </div>
 
         <!-- Games 2-Column Square Grid -->
@@ -956,6 +956,25 @@
               <div class="flex items-center justify-between">
                 <span class="text-[10px] text-rose-100/90 font-semibold">+1K–27K 🌾</span>
                 <span class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-black text-[10px] shadow">MATCH</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Mystery Gift Box -->
+          <div onclick="openGiftModal(event)" class="relative aspect-square rounded-3xl overflow-hidden border-2 border-amber-400/55 shadow-xl cursor-pointer hover:border-amber-300 active:scale-95 transition-all group bg-gradient-to-br from-slate-900 via-[#1f1638] to-slate-950">
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(245,158,11,0.28),transparent_65%)] pointer-events-none"></div>
+            <div class="absolute inset-x-0 top-5 flex items-center justify-center pointer-events-none">
+              <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-amber-500/25 via-rose-500/20 to-yellow-400/25 border border-amber-300/40 flex items-center justify-center text-4xl sm:text-5xl shadow-xl group-hover:scale-110 transition-transform duration-300">
+                🎁
+              </div>
+            </div>
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent pointer-events-none"></div>
+            <span class="absolute top-2.5 right-2.5 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-amber-200 shadow-md">DAILY</span>
+            <div class="absolute bottom-0 inset-x-0 p-3 flex flex-col gap-1.5">
+              <h3 class="font-black text-xs sm:text-sm text-amber-200 leading-tight drop-shadow">Gift Box</h3>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-amber-100/90 font-semibold">Win 🌾 &amp; 💎</span>
+                <span class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black text-[10px] shadow">OPEN</span>
               </div>
             </div>
           </div>
