@@ -1,4 +1,4 @@
-const CACHE_NAME = 'crazy-farm-static-v1';
+const CACHE_NAME = 'crazy-farm-static-v8';
 const STATIC_ASSETS = [
   './',
   'index.html',

@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Floby Animals</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; user-select: none; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: #1a1a2e;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 430px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+      background: radial-gradient(circle at 50% 0, #232347 0%, #1a1a2e 65%);
+    }
+
+    html.in-iframe .app {
+      max-width: 100%;
+    }
+
+    h1 { font-size: 22px; color: #f43f5e; margin-bottom: 2px; font-weight: 900; }
+    .subtitle { color: #a0a0b8; font-size: 12px; margin-bottom: 10px; font-weight: 600; }
+
+    .stats {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .stat-box {
+      flex: 1;
+      background: #16213e;
+      border: 1px solid #1e3a6e;
+      border-radius: 12px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    .stat-box .label { font-size: 10px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+    .stat-box .value { font-size: 17px; font-weight: 800; color: #f43f5e; margin-top: 1px; }
+    .stat-box.reward-box .value { color: #fbbf24; font-size: 15px; }
+
+    .board-wrap {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 4px 2px;
+    }
+
+    .board-wrap::-webkit-scrollbar { display: none; }
+
+    .grid {
+      display: grid;
+      gap: 8px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .card-wrap {
+      perspective: 650px;
+      cursor: pointer;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      min-height: 58px;
+      max-height: 145px;
+    }
+
+    .card-wrap.done { opacity: 0.72; cursor: default; }
+
+    .card {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.38s ease;
+      transform-style: preserve-3d;
+    }
+
+    .card-wrap.open .card { transform: rotateY(180deg); }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .back {
+      background: #0f3460 url("card_back.jpg") center / cover no-repeat;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+    }
+
+    .front {
+      background: #fff;
+      transform: rotateY(180deg);
+      border: 2px solid #1e3a6e;
+    }
+
+    .front img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .card-wrap.done .front {
+      border-color: #22c55e;
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.55);
+    }
+
+    .msg {
+      font-size: 13px;
+      color: #cbd5e1;
+      font-weight: 700;
+      min-height: 20px;
+      margin: 6px 0;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      background: #e11d48;
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      font-size: 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 800;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn.secondary {
+      background: #16213e;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 14, 28, 0.86);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s;
+      padding: 16px;
+    }
+
+    .modal.show { opacity: 1; pointer-events: auto; }
+
+    .modal-box {
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #f43f5e;
+      border-radius: 22px;
+      padding: 24px 20px;
+      text-align: center;
+      width: min(92vw, 340px);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-box h2 { color: #fbbf24; font-size: 22px; margin-bottom: 6px; font-weight: 900; }
+    .modal-box p { color: #cbd5e1; font-size: 13px; margin-bottom: 12px; font-weight: 600; }
+
+    .reward-pill {
+      display: inline-block;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.15);
+      border: 1.5px solid #fbbf24;
+      color: #fde047;
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      width: 100%;
+    }
+
+    .ad-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1.5px solid #fde047;
+      background: linear-gradient(135deg, #facc15, #d97706);
+      color: #451a03;
+      font-size: 13.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .collect-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      font-size: 13.5px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .ad-btn:disabled, .collect-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <h1>🐾 Floby Animals</h1>
+  <div class="subtitle">Match All Animal Pairs to Earn Points</div>
+
+  <div class="stats">
+    <div class="stat-box"><div class="label">Level</div><div class="value" id="sLevel">1/27</div></div>
+    <div class="stat-box"><div class="label">Moves</div><div class="value" id="sMoves">0</div></div>
+    <div class="stat-box"><div class="label">Pairs</div><div class="value" id="sPairs">0/3</div></div>
+    <div class="stat-box reward-box"><div class="label">Reward</div><div class="value" id="sReward">+1K 🌾</div></div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="msg" id="msg">Tap two cards to find a match</div>
+  <div class="footer-actions">
+    <button class="btn secondary" id="prevLvlBtn" type="button" onclick="stepLevel(-1)">◀ Prev</button>
+    <button class="btn secondary" type="button" onclick="restartLevel()">🔀 Restart Level</button>
+    <button class="btn secondary" id="nextLvlBtn" type="button" onclick="stepLevel(1)">Next ▶</button>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h2 id="mTitle">🎉 Level Complete!</h2>
+    <p id="mText"></p>
+    <div class="reward-pill" id="mRewardPill">+1,000 🌾</div>
+    <div class="modal-actions">
+      <button class="ad-btn" id="mDoubleBtn" type="button" onclick="requestWinClaim(true)">🎬 2x Collect (+2,000 🌾)</button>
+      <button class="collect-btn" id="mNextBtn" type="button" onclick="requestWinClaim(false)">🌾 Collect &amp; Next</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  if (window.self !== window.top) {
+    document.documentElement.classList.add('in-iframe');
+  }
+
+  const STORAGE_LEVEL_KEY = 'floby-animals-level';
+  const STORAGE_UNLOCKED_KEY = 'floby-animals-unlocked-level';
+  const STORAGE_CLAIMED_KEY = 'floby-animals-claimed-levels';
+
+  const ANIMAL_FILES = [
+    'farm_.jpg',
+    'farm_ (1).jpg',
+    'farm_ (2).jpg',
+    'farm_ (3).jpg',
+    'farm_ (4).jpg',
+    'farm_ (5).jpg',
+    'farm_ (6).jpg',
+    'farm_ (7).jpg',
+    'farm_ (8).jpg',
+    'farm_ (9).jpg',
+    'farm_ (10).jpg',
+    'farm_ (11).jpg',
+    'farm_ (12).jpg',
+    'farm_ (13).jpg',
+    'farm_ (14).jpg',
+    'farm_ (15).jpg',
+    'farm_ (16).jpg',
+    'farm_ (17).jpg',
+    'farm_ (18).jpg',
+    'farm_ (19).jpg',
+    'farm_ (20).jpg',
+    'farm_ (21).jpg',
+    'farm_ (22).jpg',
+    'farm_ (23).jpg',
+    'farm_ (24).jpg',
+    'farm_ (25).jpg',
+    'farm_ (26).jpg',
+    'farm_ (27).jpg',
+    'farm_ (28).jpg'
+  ];
+
+  const MAX_PAIRS = ANIMAL_FILES.length; // 29 pairs max
+  const MAX_LEVEL = MAX_PAIRS - 2; // 27 levels (3..29 pairs)
+
+  let level = 1;
+  let unlockedLevel = 1;
+  let claimedLevels = new Set();
+  let moves = 0;
+  let matched = 0;
+  let total = 3;
+  let first = null;
+  let lock = false;
+
+  let pendingWinReward = null;
+  let winRewardClaimed = false;
+  let isClaimingReward = false;
+
+  function loadProgress() {
+    try {
+      const savedUnlocked = Number(localStorage.getItem(STORAGE_UNLOCKED_KEY));
+      if (Number.isInteger(savedUnlocked) && savedUnlocked >= 1 && savedUnlocked <= MAX_LEVEL) {
+        unlockedLevel = savedUnlocked;
+      }
+      const savedLevel = Number(localStorage.getItem(STORAGE_LEVEL_KEY));
+      if (Number.isInteger(savedLevel) && savedLevel >= 1 && savedLevel <= unlockedLevel) {
+        level = savedLevel;
+      } else {
+        level = unlockedLevel;
+      }
+      const savedClaimed = JSON.parse(localStorage.getItem(STORAGE_CLAIMED_KEY) || '[]');
+      if (Array.isArray(savedClaimed)) {
+        claimedLevels = new Set(savedClaimed.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= MAX_LEVEL));
+      }
+    } catch (e) {}
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_LEVEL_KEY, String(level));
+      localStorage.setItem(STORAGE_UNLOCKED_KEY, String(unlockedLevel));
+      localStorage.setItem(STORAGE_CLAIMED_KEY, JSON.stringify(Array.from(claimedLevels)));
+    } catch (e) {}
+  }
+
+  function numOf(lv) {
+    return Math.min(lv + 2, MAX_PAIRS);
+  }
+
+  function getLevelRewardInfo(lv) {
+    const fullReward = lv * 1000;
+    const isReplay = claimedLevels.has(lv);
+    const baseReward = isReplay ? Math.round(fullReward * 0.25) : fullReward;
+    return { fullReward, baseReward, isReplay };
+  }
+
+  function fmtShortPts(n) {
+    if (n >= 1000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
+    return String(n);
+  }
+
+  function assetUrl(fileName) {
+    return '../puzzle/assets/' + encodeURIComponent(fileName);
+  }
+
+  function updateNavButtons() {
+    const prevBtn = document.getElementById('prevLvlBtn');
+    const nextBtn = document.getElementById('nextLvlBtn');
+    if (prevBtn) prevBtn.disabled = level <= 1;
+    if (nextBtn) nextBtn.disabled = level >= unlockedLevel;
+  }
+
+  function init() {
+    total = numOf(level);
+    moves = 0;
+    matched = 0;
+    first = null;
+    lock = false;
+    pendingWinReward = null;
+    winRewardClaimed = false;
+    isClaimingReward = false;
+
+    const rewardInfo = getLevelRewardInfo(level);
+    document.getElementById('sLevel').textContent = `${level}/${MAX_LEVEL}`;
+    document.getElementById('sMoves').textContent = '0';
+    document.getElementById('sPairs').textContent = '0/' + total;
+    document.getElementById('sReward').textContent = `+${fmtShortPts(rewardInfo.baseReward)} 🌾`;
+    document.getElementById('msg').textContent = 'Tap two cards to find a match';
+    document.getElementById('modal').classList.remove('show');
+    updateNavButtons();
+    saveProgress();
+
+    const pool = ANIMAL_FILES.slice();
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const chosen = pool.slice(0, total);
+    const deck = chosen.concat(chosen);
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+
+    const grid = document.getElementById('grid');
+    grid.innerHTML = '';
+    const cols = total <= 4 ? 3 : 4;
+    grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+
+    deck.forEach((fileName) => {
+      const d = document.createElement('div');
+      d.className = 'card-wrap';
+      d.dataset.img = fileName;
+      d.innerHTML =
+        '<div class="card">' +
+          '<div class="face back"></div>' +
+          `<div class="face front"><img src="${assetUrl(fileName)}" alt="" draggable="false" loading="lazy"></div>` +
+        '</div>';
+      d.addEventListener('click', () => tap(d));
+      grid.appendChild(d);
+    });
+  }
+
+  function tap(w) {
+    if (lock) return;
+    if (w.classList.contains('open') || w.classList.contains('done')) return;
+
+    w.classList.add('open');
+
+    if (!first) {
+      first = w;
+      return;
+    }
+
+    moves++;
+    document.getElementById('sMoves').textContent = String(moves);
+    const a = first;
+    const b = w;
+    first = null;
+    lock = true;
+
+    if (a.dataset.img === b.dataset.img) {
+      setTimeout(() => {
+        a.classList.add('done');
+        b.classList.add('done');
+        matched++;
+        document.getElementById('sPairs').textContent = matched + '/' + total;
+        document.getElementById('msg').textContent = 'Match! 🎉';
+        lock = false;
+        if (matched === total) {
+          setTimeout(showWin, 450);
+        }
+      }, 320);
+    } else {
+      document.getElementById('msg').textContent = 'Try again!';
+      setTimeout(() => {
+        a.classList.remove('open');
+        b.classList.remove('open');
+        lock = false;
+      }, 700);
+    }
+  }
+
+  function updateWinButtons() {
+    if (!pendingWinReward) return;
+    const dblBtn = document.getElementById('mDoubleBtn');
+    const nextBtn = document.getElementById('mNextBtn');
+    const isLast = level >= MAX_LEVEL;
+    dblBtn.disabled = false;
+    nextBtn.disabled = false;
+    dblBtn.textContent = `🎬 2x Collect (+${(pendingWinReward.baseReward * 2).toLocaleString('en-US')} 🌾)`;
+    nextBtn.textContent = isLast
+      ? `🌾 Collect +${pendingWinReward.baseReward.toLocaleString('en-US')} & Play Again`
+      : `🌾 Collect +${pendingWinReward.baseReward.toLocaleString('en-US')} & Next`;
+  }
+
+  function showWin() {
+    const isLast = level >= MAX_LEVEL;
+    if (!isLast && level + 1 > unlockedLevel) {
+      unlockedLevel = level + 1;
+    }
+    saveProgress();
+
+    const rewardInfo = getLevelRewardInfo(level);
+    pendingWinReward = {
+      level,
+      baseReward: rewardInfo.baseReward,
+      isReplay: rewardInfo.isReplay
+    };
+    winRewardClaimed = false;
+    isClaimingReward = false;
+
+    document.getElementById('mTitle').textContent = isLast ? '🏆 All 27 Levels Won!' : `🎉 Level ${level} Clear!`;
+    document.getElementById('mText').textContent = isLast
+      ? `Completed all ${MAX_PAIRS} animal pairs in ${moves} moves!`
+      : `Solved ${total} pairs in ${moves} moves • Next: ${numOf(level + 1)} pairs`;
+    document.getElementById('mRewardPill').textContent = rewardInfo.isReplay
+      ? `Replay Bonus: +${rewardInfo.baseReward.toLocaleString('en-US')} 🌾`
+      : `Reward: +${rewardInfo.baseReward.toLocaleString('en-US')} 🌾`;
+
+    updateWinButtons();
+    document.getElementById('modal').classList.add('show');
+  }
+
+  function advanceAfterWinClaim() {
+    document.getElementById('modal').classList.remove('show');
+    if (level < MAX_LEVEL) {
+      level++;
+    } else {
+      level = 1;
+    }
+    init();
+  }
+
+  function requestWinClaim(is2x) {
+    if (isClaimingReward || winRewardClaimed || !pendingWinReward) return;
+    isClaimingReward = true;
+    const dblBtn = document.getElementById('mDoubleBtn');
+    const nextBtn = document.getElementById('mNextBtn');
+    dblBtn.disabled = true;
+    nextBtn.disabled = true;
+    if (is2x) {
+      dblBtn.textContent = '⏳ Loading Ad...';
+    } else {
+      nextBtn.textContent = '⏳ Collecting...';
+    }
+
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'CRAZYFARM_FLOBY_WIN_CLAIM',
+        level: pendingWinReward.level,
+        baseReward: pendingWinReward.baseReward,
+        is2x: !!is2x
+      }, '*');
+    } else {
+      winRewardClaimed = true;
+      isClaimingReward = false;
+      claimedLevels.add(pendingWinReward.level);
+      saveProgress();
+      advanceAfterWinClaim();
+    }
+  }
+
+  window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (!data || data.type !== 'CRAZYFARM_FLOBY_CLAIM_RESULT') return;
+    isClaimingReward = false;
+    if (data.ok && pendingWinReward) {
+      winRewardClaimed = true;
+      claimedLevels.add(pendingWinReward.level);
+      saveProgress();
+      advanceAfterWinClaim();
+    } else if (pendingWinReward) {
+      updateWinButtons();
+    }
+  });
+
+  function stepLevel(delta) {
+    const target = level + delta;
+    if (target < 1 || target > unlockedLevel) return;
+    level = target;
+    init();
+  }
+
+  function restartLevel() {
+    init();
+  }
+
+  loadProgress();
+  init();
+</script>
+</body>
+</html>

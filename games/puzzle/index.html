@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Puzzle Adventure</title>
+  <link rel="stylesheet" href="styles.css?v=15">
+</head>
+<body>
+  <main class="app">
+    <section class="game">
+      <section id="levelsScreen" class="screen levels-screen">
+        <header class="levels-heading">
+          <div class="brand-icon" aria-hidden="true">✦</div>
+          <h1>Puzzle Adventure</h1>
+          <p>Choose a picture and see if you can solve it!</p>
+          <p id="progressWarning" class="progress-warning" role="status" hidden></p>
+        </header>
+        <div id="levelsGrid" class="levels-grid" aria-label="Game levels"></div>
+      </section>
+
+      <section id="previewScreen" class="screen preview-screen" hidden>
+        <header class="screen-header">
+          <button id="backToLevels" class="icon-button" type="button" aria-label="Back to levels">←</button>
+          <span id="previewLevelLabel"></span>
+          <span class="header-spacer"></span>
+        </header>
+        <div class="preview-content">
+          <p class="eyebrow">Your picture for this level</p>
+          <div class="preview-image-frame">
+            <img id="previewImage" alt="">
+          </div>
+          <h2 id="previewTitle"></h2>
+          <p id="previewDetails" class="preview-details"></p>
+          <button id="playButton" class="primary-button" type="button">Play Now</button>
+        </div>
+      </section>
+
+      <section id="playScreen" class="screen play-screen" hidden>
+        <header class="screen-header game-header">
+          <button id="backToPreview" class="icon-button" type="button" aria-label="Back to picture">←</button>
+          <span id="gameLevelLabel"></span>
+          <span id="progressLabel" class="progress-label"></span>
+          <button id="retryButton" class="icon-button" type="button" aria-label="Replay">↻</button>
+        </header>
+        <canvas id="puzzleCanvas" aria-label="Drag puzzle pieces into place"></canvas>
+        <div id="winMessage" class="win-message" hidden>
+          <div class="win-star" aria-hidden="true">★</div>
+          <strong>Great! Picture complete</strong>
+          <span id="winDetails"></span>
+          <div id="winRewardBadge" class="win-reward-badge"></div>
+          <div class="win-actions">
+            <button id="doubleRewardButton" class="ad-button" type="button">🎬 2x Points (Watch Ad)</button>
+            <button id="nextLevelButton" class="primary-button" type="button">Collect &amp; Next</button>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script src="app.js?v=15"></script>
+</body>
+</html>

@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Crazy Farm: 3D Run &amp; Fight</title>
+  <script src="./three.bundle.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #020617; font-family: 'Segoe UI', Tahoma, sans-serif; color: #fff; }
+    body { display: flex; justify-content: center; align-items: center; }
+
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 100%;
+      background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    html.in-iframe #app { max-width: 100%; }
+
+    /* MAP SCREEN */
+    #map-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .map-header {
+      padding: 14px 16px 12px;
+      background: linear-gradient(135deg, #065f46 0%, #0f172a 100%);
+      border-bottom: 1px solid rgba(52, 211, 153, 0.35);
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .map-header h1 { font-size: 1.2rem; font-weight: 900; color: #6ee7b7; letter-spacing: 0.4px; }
+    .map-header p { font-size: 0.74rem; color: #cbd5e1; margin-top: 3px; font-weight: 600; }
+    .map-stats {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .map-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fde047;
+    }
+
+    .chapters-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .chapters-scroll::-webkit-scrollbar { display: none; }
+
+    .chapter-card {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 18px;
+      padding: 10px 10px 12px;
+    }
+    .chapter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+    .chapter-title { font-size: 0.8rem; font-weight: 900; color: #e2e8f0; }
+    .chapter-boss-tag {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(248, 113, 113, 0.5);
+      color: #fca5a5;
+    }
+
+    .lvl-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .lvl-btn {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      font-weight: 900;
+      font-size: 0.78rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      position: relative;
+      transition: transform 0.14s ease;
+    }
+    .lvl-btn:active:not(:disabled) { transform: scale(0.92); }
+    .lvl-btn.locked { background: #1e293b; color: #64748b; border-color: #334155; cursor: not-allowed; }
+    .lvl-btn.unlocked { background: linear-gradient(135deg, #059669, #047857); color: #fff; border-color: #34d399; }
+    .lvl-btn.current { background: linear-gradient(135deg, #f59e0b, #d97706); color: #451a03; border-color: #fde047; box-shadow: 0 0 12px rgba(245, 158, 11, 0.55); }
+    .lvl-btn.done { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; border-color: #60a5fa; }
+    .lvl-btn.boss.unlocked,
+    .lvl-btn.boss.current { background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; border-color: #fca5a5; }
+    .lvl-btn.boss.done { background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fde047; border-color: #c4b5fd; }
+    .lvl-btn .sub-icon { font-size: 0.62rem; line-height: 1; }
+
+    /* START MODAL */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 150;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .overlay.active { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 330px;
+      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+      border: 2px solid #34d399;
+      border-radius: 22px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal-card.boss-card { border-color: #ef4444; }
+    .modal-card h2 { font-size: 1.15rem; font-weight: 900; color: #fde047; margin-bottom: 6px; }
+    .modal-card p { font-size: 0.82rem; color: #cbd5e1; line-height: 1.45; margin-bottom: 12px; }
+    .reward-pill {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1.5px solid #facc15;
+      color: #fde047;
+      font-size: 0.84rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+    .modal-actions { display: flex; gap: 8px; }
+    .modal-actions-col { display: flex; flex-direction: column; gap: 8px; }
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-weight: 900;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .btn-cancel { flex: 1; background: #334155; color: #e2e8f0; }
+    .btn-go { flex: 2; background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+    .btn-ad { width: 100%; background: linear-gradient(135deg, #facc15, #d97706); color: #451a03; border: 1.5px solid #fde047; }
+    .btn-collect { width: 100%; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; }
+
+    /* 3D RUNNER SCREEN */
+    #run-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      background: #0f172a;
+    }
+    #run-screen.active { display: block; }
+    #runSprintCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
+
+    #run-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      z-index: 70;
+      pointer-events: none;
+    }
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(6px);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .exit-run-btn {
+      pointer-events: auto;
+      background: rgba(220, 38, 38, 0.85);
+      border: 1.5px solid rgba(255, 255, 255, 0.5);
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-weight: 900;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    #shield-banner {
+      position: absolute;
+      top: 48px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(90deg, #f59e0b, #eab308);
+      color: #451a03;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      display: none;
+      z-index: 70;
+    }
+
+    #boss-bar-wrapper {
+      position: absolute;
+      top: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 88%;
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #ef4444;
+      border-radius: 14px;
+      padding: 7px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      z-index: 75;
+    }
+    .boss-name { display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 900; color: #fca5a5; }
+    .boss-track { width: 100%; height: 9px; background: #334155; border-radius: 999px; overflow: hidden; }
+    .boss-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ef4444, #f87171); transition: width 0.14s ease-out; }
+
+    #run-controls {
+      position: absolute;
+      bottom: 18px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 0 14px;
+      z-index: 80;
+      pointer-events: auto;
+    }
+    .ctrl-col { display: flex; gap: 10px; }
+    .touch-btn {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.72);
+      border: 2.5px solid rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(6px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+      font-weight: 900;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+    .touch-btn:active { transform: scale(0.9); background: rgba(245, 158, 11, 0.45); }
+    .touch-btn span.lbl { font-size: 0.56rem; text-transform: uppercase; opacity: 0.9; }
+
+    #btn-attack-boss {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      border: 3px solid #fecaca;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+      font-size: 1.45rem;
+      font-weight: 900;
+      box-shadow: 0 0 22px rgba(239, 68, 68, 0.8);
+      cursor: pointer;
+    }
+    #btn-attack-boss:active { transform: scale(0.92); }
+
+    #run3d-loading {
+      position: absolute;
+      inset: 0;
+      background: #0f172a;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      text-align: center;
+      z-index: 95;
+    }
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 5px solid rgba(255, 255, 255, 0.15);
+      border-top-color: #34d399;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* CHARACTER SELECT SCREEN */
+    #char-select-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 200;
+      background: linear-gradient(180deg, #064e3b 0%, #0f172a 55%, #020617 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 20px 16px;
+      overflow-y: auto;
+    }
+    #char-select-screen.hidden { display: none; }
+    .char-head {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .char-kicker {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+      font-size: 0.7rem;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+    .char-head h2 { font-size: 1.4rem; font-weight: 900; color: #fff; }
+    .char-head p { font-size: 0.8rem; color: #cbd5e1; margin-top: 4px; font-weight: 600; }
+    .char-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      width: 100%;
+      max-width: 390px;
+      margin: 0 auto;
+    }
+    .char-card {
+      position: relative;
+      border-radius: 22px;
+      padding: 18px 10px 14px;
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.88);
+      color: #fff;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .char-card:active { transform: scale(0.96); }
+    .char-card.boy {
+      background: linear-gradient(180deg, rgba(30, 58, 138, 0.82) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border-color: #60a5fa;
+    }
+    .char-card.girl {
+      background: linear-gradient(180deg, rgba(136, 19, 55, 0.82) 0%, rgba(15, 23, 42, 0.96) 100%);
+      border-color: #fb7185;
+    }
+    .char-card.active.boy { box-shadow: 0 0 24px rgba(96, 165, 250, 0.55); border-color: #93c5fd; }
+    .char-card.active.girl { box-shadow: 0 0 24px rgba(251, 113, 133, 0.55); border-color: #fda4af; }
+    .char-tag {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #facc15;
+      color: #422006;
+      font-size: 0.58rem;
+      font-weight: 900;
+    }
+    .char-avatar {
+      width: 100%;
+      height: 162px;
+      border-radius: 16px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 6px 4px 2px;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.16), rgba(15, 23, 42, 0.45));
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .char-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center bottom;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+    }
+    .char-name { font-size: 1.02rem; font-weight: 900; color: #fff; }
+    .char-desc { font-size: 0.7rem; color: #cbd5e1; line-height: 1.3; min-height: 28px; font-weight: 600; }
+    .char-play-btn {
+      width: 100%;
+      padding: 9px 8px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+    .boy-btn { background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: #fff; }
+    .girl-btn { background: linear-gradient(135deg, #ec4899, #be185d); color: #fff; }
+    .map-char-btn {
+      cursor: pointer;
+      background: rgba(16, 185, 129, 0.18);
+      border-color: #34d399;
+      color: #a7f3d0;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.72rem;
+    }
+    .map-char-btn:active { transform: scale(0.95); }
+  </style>
+</head>
+<body>
+<div id="app">
+  <!-- CHARACTER SELECT SCREEN -->
+  <section id="char-select-screen">
+    <div class="char-head">
+      <div class="char-kicker">FARM RUN &amp; FIGHT</div>
+      <h2>Choose Your Runner</h2>
+      <p>Select Boy or Girl before starting your 70-level adventure</p>
+    </div>
+    <div class="char-grid">
+      <button type="button" class="char-card boy" id="pickCharBoy" onclick="selectRunnerCharacter('boy')">
+        <span class="char-tag" id="boyLastBadge" style="display:none;">LAST USED</span>
+        <div class="char-avatar"><img src="../../assets/img/runner_boy.png?v=2" alt="Yassen"></div>
+        <div class="char-name">Yassen (Boy)</div>
+        <div class="char-desc">Leather jacket, denim jeans &amp; sneakers</div>
+        <span class="char-play-btn boy-btn">Play as Yassen ▶</span>
+      </button>
+      <button type="button" class="char-card girl" id="pickCharGirl" onclick="selectRunnerCharacter('girl')">
+        <span class="char-tag" id="girlLastBadge" style="display:none;">LAST USED</span>
+        <div class="char-avatar"><img src="../../assets/img/runner_girl.png?v=2" alt="Farida"></div>
+        <div class="char-name">Farida (Girl)</div>
+        <div class="char-desc">Pink outfit &amp; fast agile runner moves</div>
+        <span class="char-play-btn girl-btn">Play as Farida ▶</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- LEVEL MAP SCREEN -->
+  <section id="map-screen">
+    <div class="map-header">
+      <h1>🏃‍♂️ Farm Run &amp; Fight</h1>
+      <p>70 Levels • 10 Epic Bosses (Every 7th Level)</p>
+      <div class="map-stats">
+        <span class="map-pill" id="mapUnlockedPill">Unlocked: 1 / 70</span>
+        <span class="map-pill" id="mapClearedPill">Cleared: 0 / 70</span>
+        <button type="button" class="map-pill map-char-btn" id="mapCharPill" onclick="openCharacterSelect()">👧 Farida ▾</button>
+      </div>
+    </div>
+    <div class="chapters-scroll" id="chaptersContainer"></div>
+  </section>
+
+  <!-- 3D RUNNER VIEW -->
+  <section id="run-screen">
+    <canvas id="runSprintCanvas"></canvas>
+
+    <div id="run-hud">
+      <button class="exit-run-btn" id="exitRunBtn" type="button" title="Exit">✕</button>
+      <div class="hud-pill">🚩 <span id="run-dist-text">0m / 300m</span></div>
+      <div class="hud-pill" style="border-color:#facc15; color:#fde047;">🪙 <span id="run-coins-text">0</span></div>
+      <div class="hud-pill" style="border-color:#ef4444;"><span id="run-hearts-text">❤️❤️❤️</span></div>
+    </div>
+
+    <div id="shield-banner">🍯 HONEY SHIELD ACTIVE!</div>
+
+    <div id="boss-bar-wrapper">
+      <div class="boss-name">
+        <span id="boss-title-text">👹 Boss</span>
+        <span id="boss-hp-pct">100%</span>
+      </div>
+      <div class="boss-track"><div id="boss-hp-fill" class="boss-fill"></div></div>
+    </div>
+
+    <div id="run-controls">
+      <div class="ctrl-col">
+        <div class="touch-btn" id="btn-run-left">⬅️</div>
+        <div class="touch-btn" id="btn-run-right">➡️</div>
+      </div>
+
+      <div id="btn-attack-boss" onclick="triggerBossAttack()">
+        <span>🔥</span>
+        <span style="font-size:0.58rem;">FIRE</span>
+      </div>
+
+      <div class="ctrl-col">
+        <div class="touch-btn" id="btn-run-slide" style="border-color:#38bdf8;">
+          <span>⬇️</span>
+          <span class="lbl">Slide</span>
+        </div>
+        <div class="touch-btn" id="btn-run-jump" style="border-color:#4ade80;">
+          <span>⬆️</span>
+          <span class="lbl">Jump</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="run3d-loading">
+      <div class="spinner"></div>
+      <div style="margin-top:14px; font-weight:900; color:#34d399; font-size:0.95rem;">Loading 3D Farm World...</div>
+      <div id="run3d-loading-sub" style="margin-top:6px; font-size:0.8rem; color:#94a3b8;">Preparing runner &amp; 10 animals (0/13)...</div>
+      <button type="button" class="btn btn-go" style="flex:none; margin-top:16px;" onclick="window.__FORCE_START_RUN__()">Skip &amp; Start Now ⏩</button>
+    </div>
+  </section>
+
+  <!-- LEVEL PREP MODAL -->
+  <div class="overlay" id="prepOverlay">
+    <div class="modal-card" id="prepCard">
+      <h2 id="prepTitle">Level 1</h2>
+      <p id="prepDesc">Run 280m, dodge farm animals, and collect coins!</p>
+      <div class="reward-pill" id="prepRewardPill">Reward: +1,000 🌾</div>
+      <div class="modal-actions">
+        <button class="btn btn-cancel" type="button" onclick="closePrepModal()">Cancel</button>
+        <button class="btn btn-go" type="button" onclick="startSelectedLevel()">Start Run 🚀</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT MODAL -->
+  <div class="overlay" id="resultOverlay">
+    <div class="modal-card" id="resultCard">
+      <h2 id="resultTitle">🎉 Level Complete!</h2>
+      <p id="resultDesc"></p>
+      <div class="reward-pill" id="resultRewardPill" style="display:none;">+1,000 🌾</div>
+      <div class="modal-actions-col" id="resultWinActions" style="display:none;">
+        <button class="btn btn-ad" id="resultDoubleBtn" type="button" onclick="requestWinClaim(true)">🎬 2x Collect (+2,000 🌾)</button>
+        <button class="btn btn-collect" id="resultCollectBtn" type="button" onclick="requestWinClaim(false)">🌾 Collect &amp; Next</button>
+      </div>
+      <div class="modal-actions" id="resultLoseActions" style="display:none;">
+        <button class="btn btn-cancel" type="button" onclick="returnToMap()">Map</button>
+        <button class="btn btn-go" type="button" onclick="retryCurrentLevel()">Retry ↻</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  if (window.self !== window.top) {
+    document.documentElement.classList.add('in-iframe');
+  }
+
+  const TOTAL_LEVELS = 70;
+  const BOSS_INTERVAL = 7;
+  const MODELS_BASE = '../../assets/models/';
+
+  const STORAGE_UNLOCKED_KEY = 'run-fight-unlocked-level';
+  const STORAGE_CLEARED_KEY = 'run-fight-cleared-levels';
+  const STORAGE_CLAIMED_KEY = 'run-fight-claimed-levels';
+  const STORAGE_CHAR_KEY = 'run-fight-character';
+
+  const BOSS_ROSTER = [
+    { key: 'rabbit',    name: 'Giant Rabbit Boss',      icon: '🐇', hp: 18, scale: 6.2, rotY: 0 },
+    { key: 'chicken',   name: 'Mecha Rooster Boss',     icon: '🐔', hp: 24, scale: 6.4, rotY: -Math.PI / 2 },
+    { key: 'duck',      name: 'Cyber Duck Boss',        icon: '🦆', hp: 30, scale: 6.4, rotY: 0 },
+    { key: 'dog',       name: 'Guard Dog Boss',         icon: '🐶', hp: 36, scale: 6.4, rotY: 0 },
+    { key: 'horse',     name: 'Wild Stallion Boss',     icon: '🐴', hp: 42, scale: 6.2, rotY: 0 },
+    { key: 'cow',       name: 'Raging Bull Boss',       icon: '🐂', hp: 48, scale: 7.0, rotY: 0 },
+    { key: 'pig_boss',  name: 'Armored War Pig Boss',   icon: '🐷', hp: 54, scale: 6.4, rotY: 0 },
+    { key: 'bear_boss', name: 'Titan Grizzly Bear',     icon: '🐻', hp: 60, scale: 6.5, rotY: 0 },
+    { key: 'lion_boss', name: 'King Lion Boss',         icon: '🦁', hp: 66, scale: 6.5, rotY: 0 },
+    { key: 'dino_boss', name: 'Volcanic T-Rex Boss',    icon: '🦖', hp: 76, scale: 6.8, rotY: 0 }
+  ];
+
+  const ALL_ANIMAL_KEYS = ['chicken', 'duck', 'rabbit', 'dog', 'cow', 'horse', 'pig_boss', 'bear_boss', 'lion_boss', 'dino_boss'];
+
+  const ANIMAL_OBSTACLE_CONFIG = {
+    chicken:   { file: 'chicken.glb',   rotY: -Math.PI / 2, scale: 1.20, hopFreq: 16, hopHeight: 0.16 },
+    duck:      { file: 'duck.glb',      rotY: 0,             scale: 1.15, hopFreq: 14, hopHeight: 0.18 },
+    rabbit:    { file: 'rabbit.glb',    rotY: 0,             scale: 1.18, hopFreq: 15, hopHeight: 0.22 },
+    dog:       { file: 'dog.glb',       rotY: 0,             scale: 1.15, hopFreq: 12, hopHeight: 0.20 },
+    cow:       { file: 'cow.glb',       rotY: 0,             scale: 1.10, hopFreq: 8,  hopHeight: 0.15 },
+    horse:     { file: 'horse.glb',     rotY: 0,             scale: 1.15, hopFreq: 9,  hopHeight: 0.24 },
+    pig_boss:  { file: 'pig_boss.glb',  rotY: 0,             scale: 1.35, hopFreq: 11, hopHeight: 0.18 },
+    bear_boss: { file: 'bear_boss.glb', rotY: 0,             scale: 1.45, hopFreq: 9,  hopHeight: 0.16 },
+    lion_boss: { file: 'lion_boss.glb', rotY: 0,             scale: 1.40, hopFreq: 12, hopHeight: 0.20 },
+    dino_boss: { file: 'dino_boss.glb', rotY: 0,             scale: 1.45, hopFreq: 10, hopHeight: 0.20 }
+  };
+
+  let unlockedLevel = 1;
+  let clearedLevels = new Set();
+  let claimedLevels = new Set();
+  let selectedLevel = 1;
+
+  function loadProgress() {
+    try {
+      const u = Number(localStorage.getItem(STORAGE_UNLOCKED_KEY));
+      if (Number.isInteger(u) && u >= 1 && u <= TOTAL_LEVELS) unlockedLevel = u;
+      const cl = JSON.parse(localStorage.getItem(STORAGE_CLEARED_KEY) || '[]');
+      if (Array.isArray(cl)) clearedLevels = new Set(cl.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL_LEVELS));
+      const cm = JSON.parse(localStorage.getItem(STORAGE_CLAIMED_KEY) || '[]');
+      if (Array.isArray(cm)) claimedLevels = new Set(cm.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= TOTAL_LEVELS));
+    } catch (e) {}
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_UNLOCKED_KEY, String(unlockedLevel));
+      localStorage.setItem(STORAGE_CLEARED_KEY, JSON.stringify(Array.from(clearedLevels)));
+      localStorage.setItem(STORAGE_CLAIMED_KEY, JSON.stringify(Array.from(claimedLevels)));
+    } catch (e) {}
+  }
+
+  function getLevelConfig(lvl) {
+    const isBoss = (lvl % BOSS_INTERVAL === 0);
+    const chapter = Math.ceil(lvl / BOSS_INTERVAL); // 1..10
+    const posInStage = (lvl - 1) % BOSS_INTERVAL; // 0..6
+    const boss = isBoss ? BOSS_ROSTER[chapter - 1] : null;
+    const speed = Math.min(20.5, 14.5 + (chapter - 1) * 0.65);
+    const durationSec = isBoss ? 11 : (25 + posInStage * 3); // 25,28,31,34,37,40s per stage; 11s warm-up before Boss
+    const dist = Math.round(speed * 2.2 * durationSec);
+    return { lvl, chapter, posInStage, isBoss, boss, dist, speed, durationSec };
+  }
+
+  function getLevelRewardInfo(lvl) {
+    const cfg = getLevelConfig(lvl);
+    const fullReward = (lvl * 1000) + (cfg.isBoss ? 2000 : 0);
+    const isReplay = claimedLevels.has(lvl);
+    const baseReward = isReplay ? Math.round(fullReward * 0.25) : fullReward;
+    return { fullReward, baseReward, isReplay };
+  }
+
+  function renderMap() {
+    document.getElementById('mapUnlockedPill').textContent = `Unlocked: ${unlockedLevel} / ${TOTAL_LEVELS}`;
+    document.getElementById('mapClearedPill').textContent = `Cleared: ${clearedLevels.size} / ${TOTAL_LEVELS}`;
+
+    const container = document.getElementById('chaptersContainer');
+    container.innerHTML = '';
+
+    for (let ch = 1; ch <= 10; ch++) {
+      const startLvl = (ch - 1) * 7 + 1;
+      const boss = BOSS_ROSTER[ch - 1];
+      const card = document.createElement('div');
+      card.className = 'chapter-card';
+
+      const head = document.createElement('div');
+      head.className = 'chapter-head';
+      head.innerHTML = `<span class="chapter-title">Stage ${ch} • Levels ${startLvl}–${startLvl + 6}</span><span class="chapter-boss-tag">${boss.icon} ${boss.name}</span>`;
+      card.appendChild(head);
+
+      const row = document.createElement('div');
+      row.className = 'lvl-row';
+
+      for (let offset = 0; offset < 7; offset++) {
+        const lvl = startLvl + offset;
+        const isBoss = offset === 6;
+        const isLocked = lvl > unlockedLevel;
+        const isDone = clearedLevels.has(lvl);
+        const isCurrent = lvl === unlockedLevel;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'lvl-btn' + (isBoss ? ' boss' : '') + (isLocked ? ' locked' : (isDone ? ' done' : (isCurrent ? ' current' : ' unlocked')));
+        btn.disabled = isLocked;
+        btn.innerHTML = `<span>${lvl}</span><span class="sub-icon">${isLocked ? '🔒' : (isBoss ? boss.icon : (isDone ? '⭐' : '▶'))}</span>`;
+        if (!isLocked) {
+          btn.onclick = () => openPrepModal(lvl);
+        }
+        row.appendChild(btn);
+      }
+
+      card.appendChild(row);
+      container.appendChild(card);
+    }
+  }
+
+  function openPrepModal(lvl) {
+    selectedLevel = lvl;
+    const cfg = getLevelConfig(lvl);
+    const rewardInfo = getLevelRewardInfo(lvl);
+    const prepCard = document.getElementById('prepCard');
+    prepCard.classList.toggle('boss-card', cfg.isBoss);
+
+    document.getElementById('prepTitle').textContent = cfg.isBoss
+      ? `${cfg.boss.icon} Level ${lvl}: ${cfg.boss.name}`
+      : `🏃 Level ${lvl} (Stage ${cfg.chapter})`;
+    document.getElementById('prepDesc').textContent = cfg.isBoss
+      ? `Sprint ${cfg.durationSec}s (${cfg.dist}m), then defeat ${cfg.boss.name} (${cfg.boss.hp} HP) with fireballs!`
+      : `Sprint ${cfg.durationSec}s (${cfg.dist}m), jump & slide past farm animals, and collect coins!`;
+    document.getElementById('prepRewardPill').textContent = rewardInfo.isReplay
+      ? `Replay Bonus: +${rewardInfo.baseReward.toLocaleString('en-US')} 🌾`
+      : `Reward: +${rewardInfo.baseReward.toLocaleString('en-US')} 🌾`;
+    document.getElementById('prepOverlay').classList.add('active');
+  }
+
+  function closePrepModal() {
+    document.getElementById('prepOverlay').classList.remove('active');
+  }
+
+  /* ================= WEB AUDIO & HAPTICS ================= */
+  const AudioEngine = {
+    ctx: null,
+    init() {
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      } catch (e) {}
+    },
+    play(type) {
+      if (!this.ctx) return;
+      try {
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        if (type === 'jump') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(640, now + 0.15);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.linearRampToValueAtTime(0, now + 0.15);
+          osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'slide') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(120, now + 0.18);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.linearRampToValueAtTime(0, now + 0.18);
+          osc.start(now); osc.stop(now + 0.18);
+        } else if (type === 'coin') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(987, now);
+          osc.frequency.setValueAtTime(1318, now + 0.07);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.linearRampToValueAtTime(0, now + 0.16);
+          osc.start(now); osc.stop(now + 0.16);
+        } else if (type === 'hit') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(60, now + 0.16);
+          gain.gain.setValueAtTime(0.28, now);
+          gain.gain.linearRampToValueAtTime(0, now + 0.16);
+          osc.start(now); osc.stop(now + 0.16);
+        } else if (type === 'win') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(659, now + 0.1);
+          osc.frequency.setValueAtTime(880, now + 0.2);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.linearRampToValueAtTime(0, now + 0.45);
+          osc.start(now); osc.stop(now + 0.45);
+        }
+      } catch (e) {}
+    }
+  };
+
+  function triggerHaptic(type = 'light') {
+    try {
+      const tg = window.Telegram?.WebApp;
+      if (tg?.HapticFeedback) {
+        if (type === 'success' || type === 'error') tg.HapticFeedback.notificationOccurred(type);
+        else tg.HapticFeedback.impactOccurred(type);
+      } else if (navigator.vibrate) {
+        navigator.vibrate(type === 'heavy' ? 60 : 25);
+      }
+    } catch (e) {}
+  }
+
+  /* ================= 3D RUNNER ENGINE ================= */
+  const run3D = {
+    scene: null,
+    camera: null,
+    renderer: null,
+    clock: null,
+    player: null,
+    playerShadow: null,
+    shieldBubble: null,
+    roadMesh: null,
+    roadTex: null,
+    windmillRotor: null,
+    selectedChar: 'girl',
+    models: { girlFbx: null, boyGlb: null },
+    modelBaseY: {},
+    animations: { run: null, jump: null, slide: null },
+    boyAnimations: { run: null, jump: null, slide: null },
+    actions: { run: null, jump: null, slide: null },
+    mixer: null,
+    modelsLoaded: false,
+    modelsLoading: false,
+    lanes: [-2.0, 0.0, 2.0],
+    currentLane: 1,
+    playerX: 0.0,
+    targetX: 0.0,
+    playerY: 0.0,
+    jumpVy: 0.0,
+    jumpProgress: 0.0,
+    isJumping: false,
+    isSliding: false,
+    slideTimer: 0.0,
+    baseSpeed: 14.5,
+    currentSpeed: 14.5,
+    obstacles: [],
+    collectibles: [],
+    projectiles: [],
+    bossAttacks: [],
+    particles3D: [],
+    finishLine: null,
+    bossMesh: null,
+    lastWaveTime: 0,
+    lastBossAttackTime: 0,
+    shieldSpawned: false
+  };
+
+  let runActive = false;
+  let runDistance = 0;
+  let targetDistance = 300;
+  let runLives = 3;
+  let levelCoins = 0;
+  let shieldTimer = 0;
+  let invulnTimer = 0;
+  let isBossLevel = false;
+  let activeBossCfg = null;
+  let bossSpawned = false;
+  let bossHp = 0;
+  let bossMaxHp = 0;
+  let animFrameId = null;
+
+  let preloadSafetyTimer = null;
+  let preloadFinished = false;
+  let animalCycleQueue = [];
+
+  let pendingWinReward = null;
+  let winRewardClaimed = false;
+  let isClaimingReward = false;
+
+  function getNextAnimalKey() {
+    if (!animalCycleQueue.length) {
+      animalCycleQueue = ALL_ANIMAL_KEYS.slice().sort(() => Math.random() - 0.5);
+    }
+    return animalCycleQueue.pop();
+  }
+
+  function createShadowBlob(radius = 0.6) {
+    const cv = document.createElement('canvas');
+    cv.width = 64; cv.height = 64;
+    const ctx = cv.getContext('2d');
+    const grad = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+    grad.addColorStop(0, 'rgba(0,0,0,0.48)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(cv);
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(radius * 2, radius * 2),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    return mesh;
+  }
+
+  window.__FORCE_START_RUN__ = function() {
+    if (preloadFinished) return;
+    preloadFinished = true;
+    if (preloadSafetyTimer) clearTimeout(preloadSafetyTimer);
+    document.getElementById('run3d-loading').style.display = 'none';
+    run3D.modelsLoaded = true;
+    run3D.modelsLoading = false;
+    beginActiveRunLoop();
+  };
+
+  function preload3DModels(callback) {
+    if (run3D.modelsLoaded) {
+      document.getElementById('run3d-loading').style.display = 'none';
+      if (callback) callback();
+      return;
+    }
+
+    preloadFinished = false;
+    const loadingSub = document.getElementById('run3d-loading-sub');
+
+    function finishLoading() {
+      if (preloadFinished) return;
+      preloadFinished = true;
+      if (preloadSafetyTimer) clearTimeout(preloadSafetyTimer);
+      run3D.modelsLoaded = true;
+      run3D.modelsLoading = false;
+      document.getElementById('run3d-loading').style.display = 'none';
+      if (callback) callback();
+    }
+
+    preloadSafetyTimer = setTimeout(finishLoading, 5500);
+
+    if (!window.THREE) {
+      let tries = 0;
+      const t = setInterval(() => {
+        tries++;
+        if (window.THREE) {
+          clearInterval(t);
+          preload3DModels(callback);
+        } else if (tries > 20) {
+          clearInterval(t);
+          finishLoading();
+        }
+      }, 200);
+      return;
+    }
+
+    if (run3D.modelsLoading) return;
+    run3D.modelsLoading = true;
+
+    const gltfLoader = THREE.GLTFLoader ? new THREE.GLTFLoader() : null;
+    const fbxLoader = THREE.FBXLoader ? new THREE.FBXLoader() : null;
+    const totalToLoad = ALL_ANIMAL_KEYS.length + 4;
+    let loadedCount = 0;
+
+    function checkAllLoaded() {
+      loadedCount++;
+      if (loadingSub) loadingSub.textContent = `Preparing runner & 10 animals (${loadedCount}/${totalToLoad})...`;
+      if (loadedCount >= totalToLoad) finishLoading();
+    }
+
+    let girlTex = null;
+    try {
+      const texLoader = new THREE.TextureLoader();
+      girlTex = texLoader.load(MODELS_BASE + 'character_girl_red_texture.png');
+      girlTex.flipY = true;
+    } catch (e) {}
+
+    if (fbxLoader) {
+      try {
+        fbxLoader.load(MODELS_BASE + 'Running.fbx', (fbx) => {
+          try {
+            const box = new THREE.Box3().setFromObject(fbx);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            const s = 1.4 / (size.y || 1);
+            fbx.scale.set(s, s, s);
+            fbx.traverse((c) => {
+              if (c.isMesh) {
+                if (c.geometry) c.geometry.computeVertexNormals();
+                c.material = new THREE.MeshLambertMaterial({ map: girlTex, color: 0xffffff });
+              }
+            });
+            run3D.models.girlFbx = fbx;
+            if (fbx.animations && fbx.animations.length) run3D.animations.run = fbx.animations[0];
+          } catch (e) {}
+          checkAllLoaded();
+        }, undefined, checkAllLoaded);
+      } catch (e) { checkAllLoaded(); }
+
+      try {
+        fbxLoader.load(MODELS_BASE + 'Jumping.fbx', (jFbx) => {
+          if (jFbx.animations && jFbx.animations.length) run3D.animations.jump = jFbx.animations[0];
+          checkAllLoaded();
+        }, undefined, checkAllLoaded);
+      } catch (e) { checkAllLoaded(); }
+
+      try {
+        fbxLoader.load(MODELS_BASE + 'Running_Slide.fbx', (sFbx) => {
+          if (sFbx.animations && sFbx.animations.length) run3D.animations.slide = sFbx.animations[0];
+          checkAllLoaded();
+        }, undefined, checkAllLoaded);
+      } catch (e) { checkAllLoaded(); }
+    } else {
+      loadedCount += 3;
+    }
+
+    if (gltfLoader) {
+      try {
+        gltfLoader.load(MODELS_BASE + 'character_boy.glb?v=yasen3', (gltf) => {
+          try {
+            const wrapper = new THREE.Group();
+            wrapper.add(gltf.scene);
+            gltf.scene.traverse((c) => {
+              if (c.isMesh) {
+                c.frustumCulled = false;
+                if (c.material) {
+                  if (c.material.metalness !== undefined) c.material.metalness = Math.min(c.material.metalness, 0.15);
+                  if (c.material.roughness !== undefined) c.material.roughness = Math.max(c.material.roughness, 0.52);
+                }
+              }
+            });
+            // character_boy.glb is already pre-normalized in Blender to height 1.40m (y = 0..1.40)
+            // Avoid SkinnedMesh Box3 before first skeleton update, which distorts scale.
+            gltf.scene.scale.set(1, 1, 1);
+            gltf.scene.position.set(0, 0, 0);
+            run3D.models.boyGlb = wrapper;
+
+            const anims = gltf.animations || [];
+            run3D.boyAnimations = {
+              run: anims.find((a) => /BoyRun/i.test(a.name)) || anims[1] || anims[0] || null,
+              jump: anims.find((a) => /BoyJump/i.test(a.name)) || anims[0] || null,
+              slide: anims.find((a) => /BoySlide/i.test(a.name)) || anims[2] || null
+            };
+          } catch (e) {}
+          checkAllLoaded();
+        }, undefined, checkAllLoaded);
+      } catch (e) { checkAllLoaded(); }
+
+      ALL_ANIMAL_KEYS.forEach((k) => {
+        const cfg = ANIMAL_OBSTACLE_CONFIG[k];
+        try {
+          gltfLoader.load(MODELS_BASE + cfg.file, (gltf) => {
+            gltf.scene.traverse((c) => {
+              if (c.isMesh && c.material) {
+                if (c.material.metalness !== undefined) c.material.metalness = Math.min(c.material.metalness, 0.5);
+                if (c.material.roughness !== undefined) c.material.roughness = Math.max(c.material.roughness, 0.35);
+              }
+            });
+            // Measure scaled minY so every animal rests cleanly on the road
+            const probe = gltf.scene.clone(true);
+            probe.scale.set(cfg.scale, cfg.scale, cfg.scale);
+            const box = new THREE.Box3().setFromObject(probe);
+            run3D.modelBaseY[k] = Number.isFinite(box.min.y) ? (-box.min.y + 0.04) : 0.45;
+            run3D.models[k] = gltf.scene;
+            checkAllLoaded();
+          }, undefined, checkAllLoaded);
+        } catch (e) { checkAllLoaded(); }
+      });
+    } else {
+      loadedCount += ALL_ANIMAL_KEYS.length + 1;
+    }
+  }
+
+  function init3DScene() {
+    const canvas = document.getElementById('runSprintCanvas');
+    if (!canvas || typeof THREE === 'undefined') return;
+    const w = Math.max(300, canvas.parentElement.clientWidth);
+    const h = Math.max(400, canvas.parentElement.clientHeight);
+
+    if (!run3D.renderer) {
+      run3D.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      run3D.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      run3D.renderer.toneMappingExposure = 1.05;
+    }
+    run3D.renderer.setSize(w, h, false);
+
+    run3D.scene = new THREE.Scene();
+    run3D.scene.background = new THREE.Color(0x60a5fa);
+    run3D.scene.fog = new THREE.FogExp2(0x93c5fd, 0.014);
+
+    run3D.camera = new THREE.PerspectiveCamera(64, w / h, 0.1, 160);
+    run3D.camera.position.set(0, 3.15, 7.0);
+    run3D.camera.lookAt(0, 1.35, -10.0);
+    run3D.clock = new THREE.Clock();
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 1.45);
+    run3D.scene.add(ambientLight);
+    const camLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    camLight.position.set(0, 2, 4);
+    run3D.camera.add(camLight);
+    run3D.scene.add(run3D.camera);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x86efac, 1.1);
+    hemiLight.position.set(0, 60, 0);
+    run3D.scene.add(hemiLight);
+    const sunLight = new THREE.DirectionalLight(0xfffaed, 1.4);
+    sunLight.position.set(12, 30, 18);
+    run3D.scene.add(sunLight);
+
+    const sun = new THREE.Mesh(new THREE.SphereGeometry(4.0, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    sun.position.set(28, 32, -75);
+    run3D.scene.add(sun);
+
+    [-40, -18, 16, 38].forEach((mX, i) => {
+      const mH = 22 + (i % 2) * 8;
+      const mtn = new THREE.Mesh(new THREE.ConeGeometry(16, mH, 7), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+      mtn.position.set(mX, mH / 2 - 2, -100);
+      run3D.scene.add(mtn);
+      const snow = new THREE.Mesh(new THREE.ConeGeometry(5.5, 7, 7), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+      snow.position.set(mX, mH - 4.5, -100);
+      run3D.scene.add(snow);
+    });
+
+    // Windmill
+    const wmGroup = new THREE.Group();
+    const wmTower = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.4, 8, 8), new THREE.MeshLambertMaterial({ color: 0xd97706 }));
+    wmTower.position.y = 4; wmGroup.add(wmTower);
+    const rotorGroup = new THREE.Group();
+    rotorGroup.position.set(0, 8, 1.3);
+    for (let b = 0; b < 4; b++) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.5, 0.08), new THREE.MeshLambertMaterial({ color: 0xfef3c7 }));
+      blade.position.y = 2.2;
+      const bPivot = new THREE.Group();
+      bPivot.rotation.z = (Math.PI / 2) * b;
+      bPivot.add(blade);
+      rotorGroup.add(bPivot);
+    }
+    wmGroup.add(rotorGroup);
+    run3D.windmillRotor = rotorGroup;
+    wmGroup.position.set(-24, 0, -50);
+    run3D.scene.add(wmGroup);
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(280, 320), new THREE.MeshLambertMaterial({ color: 0x4d7c0f }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -0.05;
+    run3D.scene.add(ground);
+
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 512;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#854d0e';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 32) {
+      ctx.fillStyle = (y % 64 === 0) ? '#a16207' : '#ca8a04';
+      ctx.fillRect(24, y, 464, 26);
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(24, y + 26, 464, 4);
+    }
+    ctx.fillStyle = '#4d7c0f';
+    ctx.fillRect(0, 0, 20, 512);
+    ctx.fillRect(492, 0, 20, 512);
+    run3D.roadTex = new THREE.CanvasTexture(cv);
+    run3D.roadTex.wrapS = THREE.RepeatWrapping;
+    run3D.roadTex.wrapT = THREE.RepeatWrapping;
+    run3D.roadTex.repeat.set(1, 16);
+
+    run3D.roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 240), new THREE.MeshLambertMaterial({ map: run3D.roadTex }));
+    run3D.roadMesh.rotation.x = -Math.PI / 2;
+    run3D.roadMesh.position.set(0, 0, -40);
+    run3D.scene.add(run3D.roadMesh);
+
+    for (let z = 10; z > -120; z -= 14) {
+      [-6.5 - Math.random() * 7, 6.5 + Math.random() * 7].forEach((tx) => {
+        const tG = new THREE.Group();
+        const sc = 0.8 + Math.random() * 0.4;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3 * sc, 0.45 * sc, 2.4 * sc, 6), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+        trunk.position.y = 1.2 * sc; tG.add(trunk);
+        const lMat = new THREE.MeshLambertMaterial({ color: Math.random() > 0.5 ? 0x15803d : 0x16a34a });
+        const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.2 * sc, 3.2 * sc, 6), lMat);
+        c1.position.y = 3.2 * sc; tG.add(c1);
+        tG.position.set(tx, 0, z + Math.random() * 4);
+        run3D.scene.add(tG);
+      });
+    }
+
+    setup3DPlayer();
+  }
+
+  function setup3DPlayer() {
+    run3D.mixer = null;
+    run3D.actions = { run: null, jump: null, slide: null };
+
+    const useBoy = (run3D.selectedChar === 'boy' && run3D.models.boyGlb);
+    const charModel = useBoy ? run3D.models.boyGlb : run3D.models.girlFbx;
+    const clipSet = useBoy ? run3D.boyAnimations : run3D.animations;
+
+    if (charModel) {
+      run3D.player = charModel;
+      run3D.player.position.set(0, 0, 0);
+      run3D.player.rotation.set(0, Math.PI, 0);
+      run3D.scene.add(run3D.player);
+      run3D.mixer = new THREE.AnimationMixer(run3D.player);
+      if (clipSet.run) {
+        run3D.actions.run = run3D.mixer.clipAction(clipSet.run);
+        run3D.actions.run.setLoop(THREE.LoopRepeat);
+        run3D.actions.run.timeScale = useBoy ? 1.15 : 1.0;
+        run3D.actions.run.play();
+      }
+      if (clipSet.jump) {
+        run3D.actions.jump = run3D.mixer.clipAction(clipSet.jump);
+        run3D.actions.jump.setLoop(THREE.LoopOnce);
+        run3D.actions.jump.clampWhenFinished = true;
+      }
+      if (clipSet.slide) {
+        run3D.actions.slide = run3D.mixer.clipAction(clipSet.slide);
+        run3D.actions.slide.setLoop(THREE.LoopOnce);
+        run3D.actions.slide.clampWhenFinished = true;
+      }
+    } else {
+      const g = new THREE.Group();
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.2, 0.4), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+      b.position.y = 0.6; g.add(b);
+      run3D.player = g;
+      run3D.player.position.set(0, 0, 0);
+      run3D.scene.add(run3D.player);
+    }
+
+    run3D.playerShadow = createShadowBlob(0.65);
+    run3D.playerShadow.position.set(0, 0.02, 0);
+    run3D.scene.add(run3D.playerShadow);
+
+    run3D.shieldBubble = new THREE.Mesh(
+      new THREE.SphereGeometry(1.1, 14, 14),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.35, wireframe: true })
+    );
+    run3D.shieldBubble.visible = false;
+    run3D.scene.add(run3D.shieldBubble);
+  }
+
+  function startSelectedLevel() {
+    AudioEngine.init();
+    closePrepModal();
+    const cfg = getLevelConfig(selectedLevel);
+    targetDistance = cfg.dist;
+    run3D.baseSpeed = cfg.speed;
+    run3D.currentSpeed = cfg.speed;
+    isBossLevel = cfg.isBoss;
+    activeBossCfg = cfg.boss;
+    bossSpawned = false;
+    bossHp = cfg.isBoss ? cfg.boss.hp : 0;
+    bossMaxHp = bossHp;
+
+    runDistance = 0;
+    runLives = 3;
+    levelCoins = 0;
+    shieldTimer = 0;
+    invulnTimer = 0;
+    run3D.currentLane = 1;
+    run3D.playerX = 0;
+    run3D.targetX = 0;
+    run3D.playerY = 0;
+    run3D.jumpVy = 0;
+    run3D.isJumping = false;
+    run3D.isSliding = false;
+    run3D.obstacles = [];
+    run3D.collectibles = [];
+    run3D.projectiles = [];
+    run3D.bossAttacks = [];
+    run3D.particles3D = [];
+    run3D.finishLine = null;
+    run3D.bossMesh = null;
+    run3D.shieldSpawned = false;
+    run3D.lastWaveTime = Date.now();
+    run3D.lastBossAttackTime = 0;
+    pendingWinReward = null;
+    winRewardClaimed = false;
+    isClaimingReward = false;
+
+    document.getElementById('run-screen').classList.add('active');
+    document.getElementById('boss-bar-wrapper').style.display = 'none';
+    document.getElementById('btn-attack-boss').style.display = 'none';
+    document.getElementById('shield-banner').style.display = 'none';
+    document.getElementById('resultOverlay').classList.remove('active');
+    updateRunHud();
+
+    document.getElementById('run3d-loading').style.display = 'flex';
+    preload3DModels(beginActiveRunLoop);
+  }
+
+  function beginActiveRunLoop() {
+    init3DScene();
+    runActive = true;
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    animFrameId = requestAnimationFrame(runner3DLoop);
+  }
+
+  function updateRunHud() {
+    const remMeters = Math.max(0, targetDistance - runDistance);
+    const remSec = Math.ceil(remMeters / (Math.max(1, run3D.baseSpeed) * 2.2));
+    document.getElementById('run-dist-text').textContent = bossSpawned
+      ? 'BOSS FIGHT!'
+      : `${remSec}s • ${Math.floor(runDistance)}/${targetDistance}m`;
+    document.getElementById('run-coins-text').textContent = String(levelCoins);
+    document.getElementById('run-hearts-text').textContent = '❤️'.repeat(Math.max(0, runLives)) + '🖤'.repeat(Math.max(0, 3 - runLives));
+    document.getElementById('shield-banner').style.display = shieldTimer > 0 ? 'block' : 'none';
+  }
+
+  function spawnDustRing(x, y, z) {
+    if (!run3D.scene) return;
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      const p = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 6, 6),
+        new THREE.MeshBasicMaterial({ color: 0xd97706, transparent: true, opacity: 0.75 })
+      );
+      p.position.set(x, y, z);
+      run3D.scene.add(p);
+      run3D.particles3D.push({ mesh: p, vx: Math.cos(ang) * 3.0, vy: 1.0, vz: Math.sin(ang) * 3.0, life: 0.38, maxLife: 0.38 });
+    }
+  }
+
+  function spawnSpark(x, y, z) {
+    if (!run3D.scene) return;
+    const p = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 4, 4),
+      new THREE.MeshBasicMaterial({ color: Math.random() > 0.5 ? 0xf59e0b : 0xfef08a, transparent: true, opacity: 0.85 })
+    );
+    p.position.set(x, y, z);
+    run3D.scene.add(p);
+    run3D.particles3D.push({ mesh: p, vx: (Math.random() - 0.5) * 2.0, vy: 0.8 + Math.random(), vz: 4.0, life: 0.34, maxLife: 0.34 });
+  }
+
+  function update3DParticles(dt) {
+    for (let i = run3D.particles3D.length - 1; i >= 0; i--) {
+      const pt = run3D.particles3D[i];
+      pt.mesh.position.x += pt.vx * dt;
+      pt.mesh.position.y += pt.vy * dt;
+      pt.mesh.position.z += pt.vz * dt;
+      pt.vy -= 6.0 * dt;
+      pt.life -= dt;
+      if (pt.mesh.material) pt.mesh.material.opacity = Math.max(0, pt.life / pt.maxLife);
+      if (pt.life <= 0) {
+        run3D.scene.remove(pt.mesh);
+        run3D.particles3D.splice(i, 1);
+      }
+    }
+  }
+
+  function runner3DLoop() {
+    if (!runActive) return;
+    const dt = Math.min(run3D.clock.getDelta(), 0.08);
+    const shieldMult = shieldTimer > 0 ? 1.32 : 1.0;
+    const targetSpeed = (bossSpawned && run3D.bossMesh) ? 5.2 : (run3D.baseSpeed * shieldMult);
+    run3D.currentSpeed += (targetSpeed - run3D.currentSpeed) * 0.08;
+    const speed = run3D.currentSpeed;
+
+    if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+
+    if (run3D.mixer) {
+      run3D.mixer.update(dt * ((bossSpawned && run3D.bossMesh) ? 0.75 : 1.0));
+    }
+    if (!bossSpawned) {
+      runDistance = Math.min(targetDistance, runDistance + speed * dt * 2.2);
+    }
+    updateRunHud();
+
+    if (run3D.roadTex) run3D.roadTex.offset.y -= (speed * dt) / 240;
+    if (run3D.windmillRotor) run3D.windmillRotor.rotation.z += 1.8 * dt;
+
+    run3D.targetX = run3D.lanes[run3D.currentLane];
+    const turnDelta = run3D.targetX - run3D.playerX;
+    run3D.playerX += turnDelta * 0.24;
+
+    if (run3D.isJumping) {
+      run3D.playerY += run3D.jumpVy * dt;
+      run3D.jumpVy -= 36 * dt;
+      if (run3D.playerY <= 0) {
+        run3D.playerY = 0;
+        run3D.jumpVy = 0;
+        run3D.isJumping = false;
+        if (run3D.actions.run && !run3D.isSliding) {
+          if (run3D.actions.jump) run3D.actions.jump.fadeOut(0.12);
+          run3D.actions.run.reset().fadeIn(0.12).play();
+        }
+        spawnDustRing(run3D.playerX, 0.05, 0);
+      }
+    }
+
+    if (run3D.isSliding) {
+      run3D.slideTimer -= dt;
+      if (run3D.slideTimer <= 0) {
+        run3D.isSliding = false;
+        if (run3D.actions.run && !run3D.isJumping) {
+          if (run3D.actions.slide) run3D.actions.slide.fadeOut(0.12);
+          run3D.actions.run.reset().fadeIn(0.12).play();
+        }
+      } else if (Math.random() < 0.45) {
+        spawnSpark(run3D.playerX, 0.08, 0.2);
+      }
+    }
+
+    if (run3D.player) {
+      run3D.player.position.x = run3D.playerX;
+      run3D.player.position.y = run3D.playerY;
+      run3D.player.rotation.z = -turnDelta * 0.22;
+      run3D.player.visible = (invulnTimer > 0) ? (Math.floor(Date.now() / 80) % 2 === 0) : true;
+    }
+    if (run3D.shieldBubble && run3D.player) {
+      run3D.shieldBubble.visible = shieldTimer > 0;
+      run3D.shieldBubble.position.set(run3D.playerX, run3D.playerY + 0.85, 0);
+      run3D.shieldBubble.rotation.y += 2.5 * dt;
+    }
+    if (run3D.playerShadow) {
+      run3D.playerShadow.position.x = run3D.playerX;
+      const s = Math.max(0.3, 1.0 - run3D.playerY * 0.25);
+      run3D.playerShadow.scale.set(s, s, s);
+    }
+
+    if (run3D.camera) {
+      if (bossSpawned && run3D.bossMesh) {
+        run3D.camera.position.y += ((3.9 + run3D.playerY * 0.35) - run3D.camera.position.y) * 0.1;
+        run3D.camera.position.z += (7.6 - run3D.camera.position.z) * 0.1;
+        run3D.camera.position.x += ((run3D.playerX * 0.65) - run3D.camera.position.x) * 0.16;
+        run3D.camera.lookAt(run3D.playerX * 0.45, 2.1, -16.0);
+      } else {
+        run3D.camera.position.y += ((3.15 + run3D.playerY * 0.38 - (run3D.isSliding ? 0.35 : 0)) - run3D.camera.position.y) * 0.15;
+        run3D.camera.position.z += (7.0 - run3D.camera.position.z) * 0.15;
+        run3D.camera.position.x += ((run3D.playerX * 0.68) - run3D.camera.position.x) * 0.18;
+        run3D.camera.lookAt(run3D.playerX * 0.48, 1.35 + run3D.playerY * 0.2, -10.0);
+      }
+    }
+
+    const now = Date.now();
+    const waveGap = Math.max(1050, 1600 - selectedLevel * 7);
+    const stopWaveDist = targetDistance - (isBossLevel ? 45 : 135);
+    if (!bossSpawned && runDistance < stopWaveDist && now - run3D.lastWaveTime > waveGap) {
+      run3D.lastWaveTime = now;
+      spawn3DRunWave();
+    }
+
+    if (!bossSpawned && !run3D.shieldSpawned && runDistance >= targetDistance * 0.45) {
+      run3D.shieldSpawned = true;
+      spawnHoneyShield();
+    }
+
+    updateObstacles(speed, dt);
+    updateCollectibles(speed, dt);
+    update3DParticles(dt);
+    handleBossEncounter(dt);
+    updateBossAttacks(dt);
+    updateProjectiles(dt);
+    checkFinishLine(speed, dt);
+
+    if (run3D.renderer && run3D.scene && run3D.camera) {
+      run3D.renderer.render(run3D.scene, run3D.camera);
+    }
+    animFrameId = requestAnimationFrame(runner3DLoop);
+  }
+
+  function spawnHoneyShield() {
+    if (!run3D.scene) return;
+    const lane = Math.floor(Math.random() * 3);
+    const orb = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.42, 1),
+      new THREE.MeshLambertMaterial({ color: 0xfacc15, emissive: 0xd97706 })
+    );
+    orb.position.set(run3D.lanes[lane], 0.75, -56);
+    run3D.scene.add(orb);
+    run3D.collectibles.push({ mesh: orb, type: 'shield', lane, z: -56, collected: false });
+  }
+
+  function spawn3DRunWave() {
+    if (!run3D.scene) return;
+    const lanesOrder = [0, 1, 2].sort(() => Math.random() - 0.5);
+    const obsLane = lanesOrder[0];
+    const coinLane = lanesOrder[1];
+    const crateLane = lanesOrder[2];
+
+    const aKey = getNextAnimalKey();
+    const cfg = ANIMAL_OBSTACLE_CONFIG[aKey];
+    let obsMesh;
+    let baseY = 0.45;
+    if (run3D.models[aKey]) {
+      obsMesh = run3D.models[aKey].clone(true);
+      obsMesh.scale.set(cfg.scale, cfg.scale, cfg.scale);
+      obsMesh.rotation.y = cfg.rotY;
+      baseY = (run3D.modelBaseY[aKey] !== undefined) ? run3D.modelBaseY[aKey] : 0.45;
+    } else {
+      obsMesh = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.9, 1.2), new THREE.MeshLambertMaterial({ color: 0xd97706 }));
+    }
+    obsMesh.position.set(run3D.lanes[obsLane], baseY, -55);
+    run3D.scene.add(obsMesh);
+
+    const obsShadow = createShadowBlob(0.65);
+    obsShadow.position.set(run3D.lanes[obsLane], 0.02, -55);
+    run3D.scene.add(obsShadow);
+
+    run3D.obstacles.push({
+      mesh: obsMesh, shadow: obsShadow, config: cfg, lane: obsLane,
+      z: -55, hit: false, baseY, animPhase: Math.random() * 6
+    });
+
+    for (let i = 0; i < 3; i++) {
+      const coin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16),
+        new THREE.MeshLambertMaterial({ color: 0xfcd34d, emissive: 0x78350f })
+      );
+      coin.rotation.x = Math.PI / 2;
+      coin.position.set(run3D.lanes[coinLane], 0.6, -55 - i * 3.5);
+      run3D.scene.add(coin);
+      run3D.collectibles.push({ mesh: coin, type: 'coin', lane: coinLane, z: -55 - i * 3.5, collected: false });
+    }
+
+    if (Math.random() < 0.35) {
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), new THREE.MeshLambertMaterial({ color: 0xa16207 }));
+      crate.position.set(run3D.lanes[crateLane], 0.35, -58);
+      run3D.scene.add(crate);
+      run3D.collectibles.push({ mesh: crate, type: 'crate', lane: crateLane, z: -58, collected: false });
+    }
+  }
+
+  function updateObstacles(speed, dt) {
+    for (let i = run3D.obstacles.length - 1; i >= 0; i--) {
+      const obs = run3D.obstacles[i];
+      obs.z += speed * dt;
+      obs.mesh.position.z = obs.z;
+      if (obs.shadow) {
+        obs.shadow.position.z = obs.z;
+        obs.shadow.position.x = obs.mesh.position.x;
+      }
+      obs.animPhase += dt * (obs.config?.hopFreq || 12);
+      const hop = Math.abs(Math.sin(obs.animPhase)) * (obs.config?.hopHeight || 0.18);
+      obs.mesh.position.y = obs.baseY + hop;
+
+      if (!obs.hit && obs.lane === run3D.currentLane && Math.abs(obs.z) < 1.0) {
+        if (run3D.isSliding || shieldTimer > 0) {
+          obs.hit = true;
+          AudioEngine.play('hit');
+          triggerHaptic('heavy');
+          levelCoins += 50;
+          obs.mesh.position.y += 4.5;
+          obs.mesh.rotation.x += 10.0;
+          if (obs.shadow) run3D.scene.remove(obs.shadow);
+          setTimeout(() => { if (run3D.scene) run3D.scene.remove(obs.mesh); }, 350);
+          run3D.obstacles.splice(i, 1);
+          continue;
+        }
+        if (run3D.isJumping && run3D.playerY > 0.6) {
+          // Jumped over cleanly
+        } else {
+          obs.hit = true;
+          takeDamage();
+          if (obs.shadow) run3D.scene.remove(obs.shadow);
+          run3D.scene.remove(obs.mesh);
+          run3D.obstacles.splice(i, 1);
+          continue;
+        }
+      }
+      if (obs.z > 8) {
+        if (obs.shadow) run3D.scene.remove(obs.shadow);
+        run3D.scene.remove(obs.mesh);
+        run3D.obstacles.splice(i, 1);
+      }
+    }
+  }
+
+  function updateCollectibles(speed, dt) {
+    for (let i = run3D.collectibles.length - 1; i >= 0; i--) {
+      const col = run3D.collectibles[i];
+      col.z += speed * dt;
+      col.mesh.position.z = col.z;
+      if (col.type === 'coin') col.mesh.rotation.z += 5 * dt;
+      if (col.type === 'shield') col.mesh.rotation.y += 3.5 * dt;
+
+      if (!col.collected && col.lane === run3D.currentLane && Math.abs(col.z) < 1.0) {
+        col.collected = true;
+        if (col.type === 'coin') {
+          levelCoins += 10;
+          AudioEngine.play('coin');
+          triggerHaptic('light');
+        } else if (col.type === 'shield') {
+          shieldTimer = 6.0;
+          AudioEngine.play('win');
+          triggerHaptic('medium');
+        } else if (col.type === 'crate') {
+          if (run3D.isSliding || shieldTimer > 0) {
+            levelCoins += 100;
+            AudioEngine.play('hit');
+            spawnSpark(col.mesh.position.x, 0.5, 0);
+          } else {
+            takeDamage();
+          }
+        }
+        run3D.scene.remove(col.mesh);
+        run3D.collectibles.splice(i, 1);
+        continue;
+      }
+      if (col.z > 8) {
+        run3D.scene.remove(col.mesh);
+        run3D.collectibles.splice(i, 1);
+      }
+    }
+  }
+
+  function takeDamage() {
+    if (shieldTimer > 0 || invulnTimer > 0) return;
+    runLives--;
+    invulnTimer = 1.1;
+    AudioEngine.play('hit');
+    triggerHaptic('heavy');
+    updateRunHud();
+    if (runLives <= 0) endRun(false);
+  }
+
+  /* ================= 10 EPIC BOSSES ================= */
+  function handleBossEncounter(dt) {
+    if (!isBossLevel || !activeBossCfg || runDistance < targetDistance) return;
+
+    if (!bossSpawned) {
+      bossSpawned = true;
+      AudioEngine.play('hit');
+      triggerHaptic('heavy');
+
+      for (const obs of run3D.obstacles) {
+        if (obs.mesh) run3D.scene.remove(obs.mesh);
+        if (obs.shadow) run3D.scene.remove(obs.shadow);
+      }
+      run3D.obstacles = [];
+      for (const col of run3D.collectibles) {
+        if (col.mesh) run3D.scene.remove(col.mesh);
+      }
+      run3D.collectibles = [];
+
+      const bossGroup = new THREE.Group();
+      const rawModel = run3D.models[activeBossCfg.key];
+      if (rawModel) {
+        const m = rawModel.clone(true);
+        const s = activeBossCfg.scale;
+        m.scale.set(s, s, s);
+        const box = new THREE.Box3().setFromObject(m);
+        m.position.y = Number.isFinite(box.min.y) ? (-box.min.y + 0.12) : 0.12;
+        m.traverse((c) => {
+          if (c.isMesh && c.material) {
+            c.material = c.material.clone();
+            if (!c.material.emissive || c.material.emissive.getHex() === 0) {
+              c.material.emissive = new THREE.Color(0xd97706);
+              c.material.emissiveIntensity = 0.25;
+            }
+          }
+        });
+        bossGroup.add(m);
+      } else {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(4.5, 5.5, 4.5), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+        m.position.y = 2.8;
+        bossGroup.add(m);
+      }
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(3.0, 4.0, 32),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.05;
+      bossGroup.add(ring);
+      bossGroup.groundRing = ring;
+
+      bossGroup.position.set(0, 10.0, -28);
+      run3D.scene.add(bossGroup);
+      run3D.bossMesh = bossGroup;
+
+      document.getElementById('boss-bar-wrapper').style.display = 'flex';
+      document.getElementById('btn-attack-boss').style.display = 'flex';
+      updateBossHud();
+    }
+
+    if (run3D.bossMesh) {
+      run3D.bossMesh.position.z += ((-15) - run3D.bossMesh.position.z) * 0.04;
+      const t = Date.now() * 0.0018;
+      run3D.bossMesh.position.x = Math.sin(t) * 2.3;
+      const hop = Math.abs(Math.sin(t * 3.0)) * 0.28;
+      if (run3D.bossMesh.position.y > 0.8) {
+        run3D.bossMesh.position.y += (0.0 - run3D.bossMesh.position.y) * 0.06;
+      } else {
+        run3D.bossMesh.position.y = hop;
+      }
+      run3D.bossMesh.rotation.y = activeBossCfg.rotY + Math.sin(t * 0.8) * 0.18;
+      run3D.bossMesh.rotation.z = Math.sin(t) * 0.05;
+      if (run3D.bossMesh.groundRing) {
+        run3D.bossMesh.groundRing.rotation.z += dt * 1.5;
+      }
+    }
+  }
+
+  function createBossProjectileMesh() {
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.45, 0),
+      new THREE.MeshLambertMaterial({ color: 0xf97316, emissive: 0xdc2626 })
+    );
+    const aura = new THREE.Mesh(
+      new THREE.SphereGeometry(0.7, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.4 })
+    );
+    g.add(core, aura);
+    return g;
+  }
+
+  function updateBossAttacks(dt) {
+    if (!bossSpawned || !run3D.bossMesh || bossHp <= 0) return;
+    const now = Date.now();
+    const isRage = bossHp <= bossMaxHp * 0.5;
+    const cooldown = isRage ? 1150 : 1750;
+    if (!run3D.lastBossAttackTime) run3D.lastBossAttackTime = now;
+
+    if (now - run3D.lastBossAttackTime > cooldown) {
+      run3D.lastBossAttackTime = now;
+      const targetLanes = isRage
+        ? [run3D.currentLane, (run3D.currentLane + (Math.random() > 0.5 ? 1 : 2)) % 3]
+        : [run3D.currentLane];
+
+      targetLanes.forEach((lane, idx) => {
+        setTimeout(() => {
+          if (!runActive || !run3D.bossMesh || bossHp <= 0) return;
+          const projMesh = createBossProjectileMesh();
+          const startX = run3D.bossMesh.position.x;
+          projMesh.position.set(startX, 1.8, run3D.bossMesh.position.z + 1.2);
+          run3D.scene.add(projMesh);
+          run3D.bossAttacks.push({
+            mesh: projMesh,
+            lane,
+            startX,
+            targetX: run3D.lanes[lane],
+            z: run3D.bossMesh.position.z + 1.2,
+            progress: 0,
+            hit: false
+          });
+        }, idx * 200);
+      });
+    }
+
+    for (let i = run3D.bossAttacks.length - 1; i >= 0; i--) {
+      const atk = run3D.bossAttacks[i];
+      atk.progress += dt * 1.7;
+      atk.z += 31.0 * dt;
+      atk.mesh.position.z = atk.z;
+      atk.mesh.position.x = THREE.MathUtils.lerp(atk.startX, atk.targetX, Math.min(1.0, atk.progress));
+      atk.mesh.rotation.x += 12 * dt;
+      atk.mesh.rotation.z += 10 * dt;
+      atk.mesh.position.y = 0.85 + Math.sin(atk.progress * Math.PI) * 0.4;
+
+      if (!atk.hit && Math.abs(atk.z) < 1.1 && atk.lane === run3D.currentLane) {
+        if (run3D.isJumping && run3D.playerY > 0.75) {
+          atk.hit = true;
+          levelCoins += 50;
+          AudioEngine.play('coin');
+          spawnSpark(run3D.playerX, 0.8, 0);
+        } else {
+          atk.hit = true;
+          takeDamage();
+        }
+      }
+      if (atk.z > 8) {
+        run3D.scene.remove(atk.mesh);
+        run3D.bossAttacks.splice(i, 1);
+      }
+    }
+  }
+
+  function triggerBossAttack() {
+    if (!runActive || !run3D.bossMesh || bossHp <= 0) return;
+    AudioEngine.play('jump');
+    triggerHaptic('medium');
+    const g = new THREE.Group();
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+    const aura = new THREE.Mesh(new THREE.SphereGeometry(0.6, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.65 }));
+    g.add(core, aura);
+    g.position.set(run3D.playerX, run3D.playerY + 1.2, 0);
+    run3D.scene.add(g);
+    run3D.projectiles.push({ mesh: g, z: 0, vx: (run3D.bossMesh.position.x - run3D.playerX) * 0.6 });
+  }
+
+  function updateProjectiles(dt) {
+    for (let i = run3D.projectiles.length - 1; i >= 0; i--) {
+      const p = run3D.projectiles[i];
+      p.z -= 42 * dt;
+      p.mesh.position.z = p.z;
+      if (p.vx) p.mesh.position.x += p.vx * dt;
+
+      if (run3D.bossMesh && Math.abs(p.z - run3D.bossMesh.position.z) < 2.8 && Math.abs(p.mesh.position.x - run3D.bossMesh.position.x) < 3.4) {
+        bossHp--;
+        AudioEngine.play('hit');
+        triggerHaptic('heavy');
+        updateBossHud();
+        run3D.bossMesh.position.z -= 1.2;
+        for (let s = 0; s < 5; s++) spawnSpark(p.mesh.position.x, 1.8, p.z);
+        run3D.scene.remove(p.mesh);
+        run3D.projectiles.splice(i, 1);
+
+        if (bossHp <= 0) {
+          levelCoins += 500;
+          updateRunHud();
+          const defeated = run3D.bossMesh;
+          run3D.bossMesh = null;
+          let fall = 0;
+          const flyAway = () => {
+            fall += 0.05;
+            if (defeated && fall < 1.0 && run3D.scene) {
+              defeated.position.y += 0.65;
+              defeated.position.z -= 0.8;
+              defeated.rotation.x += 0.25;
+              requestAnimationFrame(flyAway);
+            } else if (defeated && run3D.scene) {
+              run3D.scene.remove(defeated);
+            }
+          };
+          flyAway();
+          document.getElementById('boss-bar-wrapper').style.display = 'none';
+          document.getElementById('btn-attack-boss').style.display = 'none';
+          setTimeout(() => endRun(true), 950);
+        }
+        continue;
+      }
+      if (p.z < -65) {
+        run3D.scene.remove(p.mesh);
+        run3D.projectiles.splice(i, 1);
+      }
+    }
+  }
+
+  function updateBossHud() {
+    if (!activeBossCfg) return;
+    const pct = Math.max(0, Math.floor((bossHp / bossMaxHp) * 100));
+    const isRage = pct <= 50;
+    document.getElementById('boss-hp-pct').textContent = `${bossHp}/${bossMaxHp} (${pct}%)`;
+    document.getElementById('boss-hp-fill').style.width = pct + '%';
+    const titleEl = document.getElementById('boss-title-text');
+    titleEl.textContent = isRage ? `🔥 ${activeBossCfg.name} (RAGE!)` : `${activeBossCfg.icon} ${activeBossCfg.name}`;
+  }
+
+  function checkFinishLine(speed, dt) {
+    const archSpawnDist = Math.max(50, targetDistance - 121);
+    if (isBossLevel || runDistance < archSpawnDist) return;
+    if (!run3D.finishLine) {
+      const arch = new THREE.Group();
+      const postMat = new THREE.MeshLambertMaterial({ color: 0xd97706 });
+      const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 4.8, 12), postMat);
+      pL.position.set(-4.0, 2.4, 0); arch.add(pL);
+      const pR = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 4.8, 12), postMat);
+      pR.position.set(4.0, 2.4, 0); arch.add(pR);
+      const banner = new THREE.Mesh(new THREE.BoxGeometry(8.4, 1.2, 0.3), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+      banner.position.set(0, 4.4, 0); arch.add(banner);
+      arch.position.set(0, 0, -55);
+      run3D.scene.add(arch);
+      run3D.finishLine = arch;
+    }
+    run3D.finishLine.position.z += speed * dt;
+    if (run3D.finishLine.position.z >= 0) endRun(true);
+  }
+
+  function endRun(victory) {
+    runActive = false;
+    if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+    AudioEngine.play(victory ? 'win' : 'hit');
+    triggerHaptic(victory ? 'success' : 'error');
+
+    const resultOverlay = document.getElementById('resultOverlay');
+    const resultCard = document.getElementById('resultCard');
+    const rewardPill = document.getElementById('resultRewardPill');
+    const winActions = document.getElementById('resultWinActions');
+    const loseActions = document.getElementById('resultLoseActions');
+
+    if (victory) {
+      clearedLevels.add(selectedLevel);
+      if (selectedLevel === unlockedLevel && unlockedLevel < TOTAL_LEVELS) {
+        unlockedLevel++;
+      }
+      saveProgress();
+      renderMap();
+
+      const rewardInfo = getLevelRewardInfo(selectedLevel);
+      pendingWinReward = { level: selectedLevel, baseReward: rewardInfo.baseReward, isReplay: rewardInfo.isReplay };
+      winRewardClaimed = false;
+      isClaimingReward = false;
+
+      resultCard.classList.remove('boss-card');
+      document.getElementById('resultTitle').textContent = isBossLevel ? `🏆 ${activeBossCfg.name} Defeated!` : `🎉 Level ${selectedLevel} Clear!`;
+      document.getElementById('resultDesc').textContent = `Collected ${levelCoins} run coins!`;
+      rewardPill.style.display = 'inline-block';
+      rewardPill.textContent = rewardInfo.isReplay
+        ? `Replay Bonus: +${rewardInfo.baseReward.toLocaleString('en-US')} 🌾`
+        : `Reward: +${rewardInfo.baseReward.toLocaleString('en-US')} 🌾`;
+      winActions.style.display = 'flex';
+      loseActions.style.display = 'none';
+      updateWinButtons();
+    } else {
+      resultCard.classList.add('boss-card');
+      document.getElementById('resultTitle').textContent = '💔 Run Failed!';
+      document.getElementById('resultDesc').textContent = 'You hit too many farm obstacles. Jump or slide and try again!';
+      rewardPill.style.display = 'none';
+      winActions.style.display = 'none';
+      loseActions.style.display = 'flex';
+    }
+    resultOverlay.classList.add('active');
+  }
+
+  function updateWinButtons() {
+    if (!pendingWinReward) return;
+    const dblBtn = document.getElementById('resultDoubleBtn');
+    const colBtn = document.getElementById('resultCollectBtn');
+    dblBtn.disabled = false;
+    colBtn.disabled = false;
+    dblBtn.textContent = `🎬 2x Collect (+${(pendingWinReward.baseReward * 2).toLocaleString('en-US')} 🌾)`;
+    colBtn.textContent = selectedLevel < TOTAL_LEVELS
+      ? `🌾 Collect +${pendingWinReward.baseReward.toLocaleString('en-US')} & Next`
+      : `🌾 Collect +${pendingWinReward.baseReward.toLocaleString('en-US')}`;
+  }
+
+  function requestWinClaim(is2x) {
+    if (isClaimingReward || winRewardClaimed || !pendingWinReward) return;
+    isClaimingReward = true;
+    const dblBtn = document.getElementById('resultDoubleBtn');
+    const colBtn = document.getElementById('resultCollectBtn');
+    dblBtn.disabled = true;
+    colBtn.disabled = true;
+    if (is2x) dblBtn.textContent = '⏳ Loading Ad...';
+    else colBtn.textContent = '⏳ Collecting...';
+
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'CRAZYFARM_RUN_WIN_CLAIM',
+        level: pendingWinReward.level,
+        baseReward: pendingWinReward.baseReward,
+        isBoss: getLevelConfig(pendingWinReward.level).isBoss,
+        is2x: !!is2x
+      }, '*');
+    } else {
+      winRewardClaimed = true;
+      isClaimingReward = false;
+      claimedLevels.add(pendingWinReward.level);
+      saveProgress();
+      returnToMap();
+    }
+  }
+
+  window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (!data || data.type !== 'CRAZYFARM_RUN_CLAIM_RESULT') return;
+    isClaimingReward = false;
+    if (data.ok && pendingWinReward) {
+      winRewardClaimed = true;
+      claimedLevels.add(pendingWinReward.level);
+      saveProgress();
+      renderMap();
+      if (selectedLevel < TOTAL_LEVELS) {
+        document.getElementById('resultOverlay').classList.remove('active');
+        selectedLevel++;
+        openPrepModal(selectedLevel);
+      } else {
+        returnToMap();
+      }
+    } else if (pendingWinReward) {
+      updateWinButtons();
+    }
+  });
+
+  function retryCurrentLevel() {
+    document.getElementById('resultOverlay').classList.remove('active');
+    startSelectedLevel();
+  }
+
+  function returnToMap() {
+    runActive = false;
+    if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+    document.getElementById('resultOverlay').classList.remove('active');
+    document.getElementById('run-screen').classList.remove('active');
+    renderMap();
+  }
+
+  /* ================= CONTROLS ================= */
+  function moveLeft() {
+    if (!runActive) return;
+    if (run3D.currentLane > 0) { run3D.currentLane--; triggerHaptic('light'); }
+  }
+  function moveRight() {
+    if (!runActive) return;
+    if (run3D.currentLane < 2) { run3D.currentLane++; triggerHaptic('light'); }
+  }
+  function jump() {
+    if (!runActive || run3D.isJumping) return;
+    run3D.isJumping = true;
+    run3D.jumpVy = 14.8;
+    run3D.isSliding = false;
+    AudioEngine.play('jump');
+    triggerHaptic('medium');
+    spawnDustRing(run3D.playerX, 0.05, 0);
+    if (run3D.actions.jump) {
+      if (run3D.actions.run) run3D.actions.run.fadeOut(0.08);
+      if (run3D.actions.slide) run3D.actions.slide.stop();
+      run3D.actions.jump.reset().fadeIn(0.08).play();
+    }
+  }
+  function slide() {
+    if (!runActive || run3D.isSliding) return;
+    run3D.isSliding = true;
+    run3D.slideTimer = 0.85;
+    if (run3D.isJumping) run3D.jumpVy = -26;
+    AudioEngine.play('slide');
+    triggerHaptic('medium');
+    if (run3D.actions.slide) {
+      if (run3D.actions.run) run3D.actions.run.fadeOut(0.08);
+      if (run3D.actions.jump) run3D.actions.jump.stop();
+      run3D.actions.slide.reset().fadeIn(0.08).play();
+    }
+  }
+
+  document.getElementById('btn-run-left').addEventListener('pointerdown', (e) => { e.preventDefault(); moveLeft(); });
+  document.getElementById('btn-run-right').addEventListener('pointerdown', (e) => { e.preventDefault(); moveRight(); });
+  document.getElementById('btn-run-jump').addEventListener('pointerdown', (e) => { e.preventDefault(); jump(); });
+  document.getElementById('btn-run-slide').addEventListener('pointerdown', (e) => { e.preventDefault(); slide(); });
+  document.getElementById('exitRunBtn').addEventListener('click', returnToMap);
+
+  let touchStartX = 0, touchStartY = 0;
+  const runCanvasEl = document.getElementById('runSprintCanvas');
+  runCanvasEl.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+    touchStartY = e.changedTouches[0].screenY;
+  }, { passive: true });
+  runCanvasEl.addEventListener('touchend', (e) => {
+    if (!runActive) return;
+    const dx = e.changedTouches[0].screenX - touchStartX;
+    const dy = e.changedTouches[0].screenY - touchStartY;
+    if (Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 35) moveRight();
+      else if (dx < -35) moveLeft();
+    } else {
+      if (dy < -35) jump();
+      else if (dy > 35) slide();
+    }
+  }, { passive: true });
+
+  window.addEventListener('keydown', (e) => {
+    if (!runActive) return;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLeft();
+    else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveRight();
+    else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') jump();
+    else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') slide();
+    else if (e.key === ' ' || e.key === 'f' || e.key === 'F') triggerBossAttack();
+  });
+
+  function updateCharSelectUI() {
+    const saved = localStorage.getItem(STORAGE_CHAR_KEY);
+    if (saved === 'boy' || saved === 'girl') run3D.selectedChar = saved;
+    const isBoy = run3D.selectedChar === 'boy';
+    const boyCard = document.getElementById('pickCharBoy');
+    const girlCard = document.getElementById('pickCharGirl');
+    const boyBadge = document.getElementById('boyLastBadge');
+    const girlBadge = document.getElementById('girlLastBadge');
+    const pill = document.getElementById('mapCharPill');
+    if (boyCard) boyCard.classList.toggle('active', isBoy);
+    if (girlCard) girlCard.classList.toggle('active', !isBoy);
+    if (boyBadge) boyBadge.style.display = saved === 'boy' ? 'inline-block' : 'none';
+    if (girlBadge) girlBadge.style.display = saved === 'girl' ? 'inline-block' : 'none';
+    if (pill) pill.textContent = isBoy ? '👦 Yassen ▾' : '👧 Farida ▾';
+  }
+
+  window.selectRunnerCharacter = function(choice) {
+    run3D.selectedChar = (choice === 'boy') ? 'boy' : 'girl';
+    try { localStorage.setItem(STORAGE_CHAR_KEY, run3D.selectedChar); } catch (e) {}
+    updateCharSelectUI();
+    document.getElementById('char-select-screen').classList.add('hidden');
+    triggerHaptic('light');
+  };
+
+  window.openCharacterSelect = function() {
+    updateCharSelectUI();
+    document.getElementById('char-select-screen').classList.remove('hidden');
+  };
+
+  loadProgress();
+  updateCharSelectUI();
+  renderMap();
+</script>
+</body>
+</html>

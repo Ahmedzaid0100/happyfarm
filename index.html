@@ -308,6 +308,35 @@
 
     /* Scrollbar hide */
     ::-webkit-scrollbar { display: none; }
+    /* ==================== NEW 29-ANIMAL PENS GRID ==================== */
+    .pen-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 15.5;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #1e293b;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .pen-card.tier-silver {
+      border: 5px solid #e2e8f0;
+      box-shadow: 0 0 18px rgba(226, 232, 240, 0.65), inset 0 0 12px rgba(255, 255, 255, 0.35);
+    }
+    .pen-card.tier-gold {
+      border: 5px solid #facc15;
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.75), inset 0 0 14px rgba(254, 240, 138, 0.45);
+    }
+    .pen-card.tier-diamond {
+      border: 5px solid #67e8f9;
+      box-shadow: 0 0 26px rgba(103, 232, 249, 0.9), inset 0 0 18px rgba(165, 243, 252, 0.55);
+    }
+    .pen-card.locked {
+      border: 3px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    .pen-card.locked .pen-bg {
+      filter: brightness(0.45) grayscale(0.4);
+    }
   </style>
 </head>
 <body class="bg-gradient-to-b from-sky-400 via-sky-300 to-emerald-400 min-h-screen text-slate-800 antialiased flex justify-center items-start overflow-x-hidden p-0 m-0">
@@ -386,8 +415,7 @@
             </div>
           </div>
 
-          <!-- 4. Battles Hotspot (Left Top Swords Ring) -->
-          <div onclick="openBattlesModal()" class="absolute z-20 cursor-pointer rounded-full active:scale-90 transition-transform" style="left: 3.5%; top: 17.5%; width: 18.5%; height: 11.0%;" title="Farm Battles Arena"></div>
+          <!-- 4. Battles Hotspot moved to Games tab -->
 
           <!-- 5. Daily Login Hotspot (Left Bottom Calendar Ring) -->
           <div onclick="openDailyLoginModal()" class="absolute z-20 cursor-pointer rounded-full active:scale-90 transition-transform" style="left: 4.0%; top: 31.5%; width: 18.5%; height: 11.8%;" title="Daily Check-In"></div>
@@ -395,19 +423,7 @@
           <!-- 6. Gift Hotspot (Right Top Gift Box Ring) -->
           <div onclick="openGiftModal(event)" class="absolute z-20 cursor-pointer rounded-full active:scale-90 transition-transform pointer-events-auto select-none" style="left: 77.0%; top: 16.5%; width: 22.0%; height: 13.0%; touch-action: manipulation; -webkit-tap-highlight-color: transparent;" title="Daily Mystery Gift Box"></div>
 
-          <!-- 7. Run Hotspot (Right Bottom Sneaker Ring - Completely Dedicated to Dog Runner) -->
-          <div onclick="openRunGameDirect()" class="absolute z-20 cursor-pointer rounded-full active:scale-90 transition-transform" style="left: 78.5%; top: 31.5%; width: 18.5%; height: 11.8%;" title="Dog Run Sprint"></div>
-
-          <!-- 7b. Animal Fortune Wheel Hotspot in Home (Raised & Shifted Right) -->
-          <div id="homeFortuneWheelBtn" onclick="openFortuneWheelModal()" class="absolute z-20 cursor-pointer flex flex-col items-center justify-center active:scale-90 transition-transform" style="right: 2.0%; top: 41.5%; width: 19.5%; height: 13.0%;" title="Animal Fortune Wheel">
-            <div class="relative w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-amber-500 via-yellow-400 to-amber-300 p-0.5 shadow-[0_4px_16px_rgba(0,0,0,0.6)] border-2 border-yellow-200 flex items-center justify-center animate-pulse">
-              <div class="w-full h-full rounded-full bg-[#351a06]/95 flex flex-col items-center justify-center shadow-inner">
-                <span class="text-2xl sm:text-3xl filter drop-shadow">🎡</span>
-                <span class="text-[8.5px] font-black text-yellow-300 uppercase tracking-tight leading-none mt-0.5 drop-shadow">SPIN</span>
-              </div>
-              <span id="fortuneWheelFreeBadge" class="absolute -top-1 -right-1 bg-gradient-to-r from-emerald-500 to-green-600 text-white font-black text-[8px] sm:text-[9px] px-2 py-0.5 rounded-full border border-white shadow-md animate-bounce">FREE</span>
-            </div>
-          </div>
+          <!-- 7. Run & Fortune Wheel Hotspots moved to Games tab -->
 
           <!-- ==================== CENTER GIANT CFT COIN ==================== -->
           <!-- 8. Interactive Tap-to-Mine with Haptic Feedback & Floating Tokens -->
@@ -507,192 +523,11 @@
           </div>
         </div>
 
-        <!-- ==================== CRAZY FARM INTERACTIVE LIVING VIDEO MAP ==================== -->
-        <div id="crazyFarmMapContainer" class="relative w-full overflow-hidden select-none shadow-2xl" style="aspect-ratio: 1080 / 1920;">
-          
-          <!-- Animated Farm World Video Loop (Borderless Full-Frame) -->
-          <video id="crazyFarmMapVideo" loop muted playsinline preload="none" poster="assets/crazy_farm_map.jpg" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none">
-            <source src="assets/crazy_farm_map.mp4" type="video/mp4">
-            <img src="assets/crazy_farm_map.jpg" alt="Crazy Farm Map" class="w-full h-full object-cover" />
-          </video>
-
-          <!-- ==================== INTERACTIVE TOUCH HOTSPOTS & PRECISE SIGNPOST BADGES ==================== -->
-
-          <!-- 1. Red Barn (Main Farm) - Barn Hotspot + On Roof Badge -->
-          <div id="hotspot-main" onclick="openMainFarmModal()" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 60%; top: 12%; width: 38%; height: 18%;" title="Main Farm Barn"></div>
-          <div id="mapBadge-main" onclick="openMainFarmModal()" class="absolute bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 text-amber-950 font-black text-[8.5px] px-2.5 py-0.5 rounded-full border border-white shadow-xl flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform animate-bounce" style="left: 71%; top: 12.5%; transform: translate(-50%, -50%); animation-duration: 2.5s;">
-            <span>&#127969;</span> <span id="mapMainStatusText">Main Farm</span>
-          </div>
-
-          <!-- 2. Cows - Enclosure Hotspot + Under Sign Badge -->
-          <div id="hotspot-cows" onclick="onAnimalCardClick('cows')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 2%; top: 25%; width: 44%; height: 16%;" title="Cows Farm"></div>
-          <div id="mapBadge-cows" onclick="onAnimalCardClick('cows')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 15.3%; top: 37.8%; transform: translateX(-50%);">
-            <span id="mapLock-cows">&#128274;</span> <span id="mapStatus-cows">70k 🌾</span>
-          </div>
-
-          <!-- 3. Horses - Enclosure Hotspot + Under Sign Badge -->
-          <div id="hotspot-horse" onclick="onAnimalCardClick('horse')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 66%; top: 25%; width: 32%; height: 16%;" title="Horses Farm"></div>
-          <div id="mapBadge-horse" onclick="onAnimalCardClick('horse')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 90.8%; top: 38.2%; transform: translateX(-50%);">
-            <span id="mapLock-horse">&#128274;</span> <span id="mapStatus-horse">100k 🌾</span>
-          </div>
-
-          <!-- 4. Chickens - Coop Hotspot + Under Sign Badge -->
-          <div id="hotspot-chicken" onclick="onAnimalCardClick('chicken')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 24%; top: 33%; width: 42%; height: 16%;" title="Chicken Coop"></div>
-          <div id="mapBadge-chicken" onclick="onAnimalCardClick('chicken')" class="absolute bg-emerald-700/85 backdrop-blur-sm text-emerald-100 font-black text-[9px] px-2 py-0.5 rounded-full border border-emerald-400/80 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 58.5%; top: 42.4%; transform: translateX(-50%);">
-            <span id="mapLock-chicken">&#127806;</span> <span id="mapStatus-chicken">Farm</span>
-          </div>
-
-          <!-- 5. Ducks - Pond Hotspot + Under Sign Badge -->
-          <div id="hotspot-duck" onclick="onAnimalCardClick('duck')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 45%; top: 41%; width: 50%; height: 15%;" title="Ducks Pond"></div>
-          <div id="mapBadge-duck" onclick="onAnimalCardClick('duck')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 60.5%; top: 52.2%; transform: translateX(-50%);">
-            <span id="mapLock-duck">&#128274;</span> <span id="mapStatus-duck">500 🌾</span>
-          </div>
-
-          <!-- 6. Pigs - Mud Pen Hotspot + Under Sign Badge -->
-          <div id="hotspot-pig" onclick="onAnimalCardClick('pig')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 2%; top: 46%; width: 44%; height: 18%;" title="Pigs Pen"></div>
-          <div id="mapBadge-pig" onclick="onAnimalCardClick('pig')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 28.5%; top: 61.2%; transform: translateX(-50%);">
-            <span id="mapLock-pig">&#128274;</span> <span id="mapStatus-pig">40k 🌾</span>
-          </div>
-
-          <!-- 7. Sheep - Meadow Hotspot + Under Sign Badge -->
-          <div id="hotspot-sheep" onclick="onAnimalCardClick('sheep')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 65%; top: 46%; width: 33%; height: 17%;" title="Sheep Meadow"></div>
-          <div id="mapBadge-sheep" onclick="onAnimalCardClick('sheep')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 80.9%; top: 60.0%; transform: translateX(-50%);">
-            <span id="mapLock-sheep">&#128274;</span> <span id="mapStatus-sheep">25k 🌾</span>
-          </div>
-
-          <!-- 8. Rabbits (Bunnies) - Burrow Hotspot + Under Sign Badge -->
-          <div id="hotspot-bunny" onclick="onAnimalCardClick('bunny')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 2%; top: 65%; width: 35%; height: 26%;" title="Rabbits Burrow"></div>
-          <div id="mapBadge-bunny" onclick="onAnimalCardClick('bunny')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 17.7%; top: 88.2%; transform: translateX(-50%);">
-            <span id="mapLock-bunny">&#128274;</span> <span id="mapStatus-bunny">5k 🌾</span>
-          </div>
-
-          <!-- 9. Dogs - Guard Pen Hotspot + Under Sign Badge -->
-          <div id="hotspot-dog" onclick="onAnimalCardClick('dog')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 68%; top: 68%; width: 30%; height: 23%;" title="Dogs Farm"></div>
-          <div id="mapBadge-dog" onclick="onAnimalCardClick('dog')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 83.2%; top: 88.2%; transform: translateX(-50%);">
-            <span id="mapLock-dog">&#128274;</span> <span id="mapStatus-dog">10k 🌾</span>
-          </div>
-
-          <!-- Hidden legacy containers for total backwards compatibility -->
-          <div class="hidden" style="display: none;">
-            <span id="beeFarmLevelBadge">Lv. 1</span>
-            <span id="beeFarmDailyRateText">24/d - 1/h</span>
-            <button id="upgradeBeeBtn" onclick="upgradeBeeFarm()"></button>
-            <button id="collectBeeBtn" onclick="collectBeeMined(this)"></button>
-            <div id="actionContainer-chicken"></div><div id="farmProgressBar-chicken"></div><button id="upgradeBtn-chicken"></button>
-            <div id="actionContainer-duck"></div><div id="farmProgressBar-duck"></div><button id="upgradeBtn-duck"></button>
-            <div id="actionContainer-dog"></div><div id="farmProgressBar-dog"></div><button id="upgradeBtn-dog"></button>
-            <div id="actionContainer-cows"></div><div id="farmProgressBar-cows"></div><button id="upgradeBtn-cows"></button>
-            <div id="actionContainer-bunny"></div><div id="farmProgressBar-bunny"></div><button id="upgradeBtn-bunny"></button>
-            <div id="actionContainer-horse"></div><div id="farmProgressBar-horse"></div><button id="upgradeBtn-horse"></button>
-            <div id="actionContainer-sheep"></div><div id="farmProgressBar-sheep"></div><button id="upgradeBtn-sheep"></button>
-            <div id="actionContainer-pig"></div><div id="farmProgressBar-pig"></div><button id="upgradeBtn-pig"></button>
-          </div>
-
-        </div> <!-- /#crazyFarmMapContainer -->
-
-        <!-- ==================== CRAZY FARM 2 (EXPANSION: 7 NEW ANIMALS) ==================== -->
-        <div id="crazyFarm2Wrapper" class="mt-4 pt-2">
-          
-          <!-- Section Divider / Header -->
-          <div class="flex items-center justify-between px-1 mb-2">
-            <div class="flex items-center gap-1.5">
-              <span class="text-base">🚜</span>
-              <span id="txt-cf2-title" class="text-xs font-black text-amber-950 uppercase tracking-wider drop-shadow-sm" style="font-family: 'Fredoka', cursive;">
-                Crazy Farm 2 (New Land)
-              </span>
-            </div>
-            <div id="cf2StatusBadge" class="bg-amber-950/80 px-2 py-0.5 rounded-full border border-amber-500 text-[9.5px] font-black text-yellow-300">
-              🔒 Locked
-            </div>
-          </div>
-
-          <!-- Video Map Container with Fog Effect -->
-          <div id="crazyFarm2Container" class="relative w-full overflow-hidden select-none shadow-2xl rounded-3xl border-2 border-[#b45309]" style="aspect-ratio: 1080 / 1920;">
-            
-            <!-- Living Video Loop for Crazy Farm 2 -->
-            <video id="crazyFarm2Video" loop muted playsinline preload="none" poster="assets/farms/crazy_farm_2_poster.jpg" class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none">
-              <source src="assets/farms/crazy_farm_2.mp4" type="video/mp4">
-              <img src="assets/farms/crazy_farm_2_poster.jpg" alt="Crazy Farm 2 Map" class="w-full h-full object-cover" />
-            </video>
-
-            <!-- Mysterious Cloud / Fog Overlay (Controlled by cf2LockedState) -->
-            <div id="crazyFarm2FogOverlay" class="absolute inset-0 z-30 flex flex-col items-center justify-center p-4 text-center transition-all duration-700 bg-slate-950/75 backdrop-blur-md">
-              <div class="absolute inset-0 bg-gradient-to-b from-sky-900/40 via-transparent to-amber-950/80 pointer-events-none"></div>
-              
-              <!-- Lock Icon & Visual -->
-              <div class="relative z-10 w-20 h-20 rounded-3xl bg-amber-950/90 border-2 border-yellow-400 flex items-center justify-center text-4xl shadow-2xl mb-3 animate-pulse">
-                🔒
-              </div>
-
-              <!-- Locked Info -->
-              <div class="relative z-10 max-w-[260px] bg-black/60 backdrop-blur-md rounded-2xl p-3 border border-amber-500/60 shadow-xl mb-3">
-                <h3 class="text-sm font-black text-yellow-300 uppercase tracking-wide" style="font-family: 'Fredoka', cursive;">
-                  Crazy Farm 2
-                </h3>
-                <p class="text-[10px] text-amber-100 font-semibold mt-1 leading-snug">
-                  Unlock this mystical land with <b>7 brand new animal farms</b> (Goats, Bulls, Geese, Bears, Donkeys, Cats, Bees)!
-                </p>
-                <div class="mt-2 text-xs font-black text-lime-400">
-                  Cost: 1,000,000 Farm Points 🌾 (1M)
-                </div>
-              </div>
-
-              <!-- Unlock Button -->
-              <button onclick="unlockCrazyFarm2()" class="relative z-10 btn-3d-yellow px-6 py-2.5 rounded-2xl text-amber-950 font-black text-xs shadow-xl border border-yellow-200 active:scale-95 transition-transform cursor-pointer animate-bounce">
-                <span>🔓</span> Unlock Crazy Farm 2 (1M 🌾)
-              </button>
-            </div>
-
-            <!-- Unlocked Animals Hotspots (Crazy Farm 2: 7 Animals with Real Hotspots & Badges) -->
-            <div id="cf2AnimalsContainer" class="absolute inset-0 z-20 pointer-events-auto">
-              <!-- 1. Goats (Top Left Pen) -->
-              <div id="hotspot-cf2-goats" onclick="onCf2AnimalClick('goats')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 3%; top: 23%; width: 42%; height: 16%;" title="Goats Farm"></div>
-              <div id="mapBadge-goats" onclick="onCf2AnimalClick('goats')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 17%; top: 37.5%; transform: translateX(-50%);">
-                <span id="mapLock-goats">&#128274;</span> <span id="mapStatus-goats">250k 🌾</span>
-              </div>
-
-              <!-- 2. Bulls (Top Right Barn) -->
-              <div id="hotspot-cf2-bulls" onclick="onCf2AnimalClick('bulls')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 62%; top: 25%; width: 36%; height: 16%;" title="Bulls Farm"></div>
-              <div id="mapBadge-bulls" onclick="onCf2AnimalClick('bulls')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 92%; top: 37.5%; transform: translateX(-50%);">
-                <span id="mapLock-bulls">&#128274;</span> <span id="mapStatus-bulls">200k 🌾</span>
-              </div>
-
-              <!-- 3. Geese (Center House & Pond) -->
-              <div id="hotspot-cf2-geese" onclick="onCf2AnimalClick('geese')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 42%; top: 30%; width: 48%; height: 20%;" title="Geese Pond"></div>
-              <div id="mapBadge-geese" onclick="onCf2AnimalClick('geese')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 52%; top: 45%; transform: translateX(-50%);">
-                <span id="mapLock-geese">&#128274;</span> <span id="mapStatus-geese">45k 🌾</span>
-              </div>
-
-              <!-- 4. Bears (Mid-Left Pen) -->
-              <div id="hotspot-cf2-bears" onclick="onCf2AnimalClick('bears')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 3%; top: 46%; width: 44%; height: 18%;" title="Bears Pen"></div>
-              <div id="mapBadge-bears" onclick="onCf2AnimalClick('bears')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 28%; top: 61%; transform: translateX(-50%);">
-                <span id="mapLock-bears">&#128274;</span> <span id="mapStatus-bears">150k 🌾</span>
-              </div>
-
-              <!-- 5. Donkeys (Mid-Right Pasture) -->
-              <div id="hotspot-cf2-donkeys" onclick="onCf2AnimalClick('donkeys')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 64%; top: 46%; width: 34%; height: 17%;" title="Donkeys Pasture"></div>
-              <div id="mapBadge-donkeys" onclick="onCf2AnimalClick('donkeys')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 80%; top: 60%; transform: translateX(-50%);">
-                <span id="mapLock-donkeys">&#128274;</span> <span id="mapStatus-donkeys">100k 🌾</span>
-              </div>
-
-              <!-- 6. Cats (Bottom Left Corner) -->
-              <div id="hotspot-cf2-cats" onclick="onCf2AnimalClick('cats')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 2%; top: 68%; width: 32%; height: 18%;" title="Cats Corner"></div>
-              <div id="mapBadge-cats" onclick="onCf2AnimalClick('cats')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 17.5%; top: 88%; transform: translateX(-50%);">
-                <span id="mapLock-cats">&#128274;</span> <span id="mapStatus-cats">120k 🌾</span>
-              </div>
-
-              <!-- 7. Bees (Bottom Right Hives) -->
-              <div id="hotspot-cf2-bees" onclick="onCf2AnimalClick('bees')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 70%; top: 68%; width: 28%; height: 18%;" title="Bees Apiary"></div>
-              <div id="mapBadge-bees" onclick="onCf2AnimalClick('bees')" class="absolute bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-100 shadow-[0_2px_6px_rgba(0,0,0,0.5)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 85%; top: 88%; transform: translateX(-50%);">
-                <span id="mapLock-bees">&#128274;</span> <span id="mapStatus-bees">500k 🌾</span>
-              </div>
-            </div>
-
-          </div>
-        </div>
+        <!-- ==================== NEW 29-ANIMAL PENS GRID ==================== -->
+        <div id="newPensGrid" class="grid grid-cols-2 gap-2.5 px-1 pb-4"></div>
 
         <!-- ==================== CRAZY FARM 3: JURASSIC FARM (CFT MINING WORLD) ==================== -->
-        <div id="crazyFarm3Wrapper" class="mt-4 pt-2">
+        <div id="crazyFarm3Wrapper" class="mt-4 pt-2 pb-20">
           
           <!-- Section Divider / Header -->
           <div class="flex items-center justify-between px-1 mb-2">
@@ -721,33 +556,18 @@
             <div id="cf3AnimalsContainer" class="absolute inset-0 z-20 pointer-events-auto">
               <!-- 1. Dinosaur (Top-Left Pen) -->
               <div id="hotspot-cf3-dinosaur" onclick="openJurassicMinerModal('dinosaur')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 2%; top: 12%; width: 44%; height: 24%;" title="T-Rex Emperor Enclosure"></div>
-              <div id="mapBadge-cf3-dinosaur" onclick="openJurassicMinerModal('dinosaur')" class="absolute bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-200 shadow-[0_2px_8px_rgba(0,0,0,0.6)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 24%; top: 32%; transform: translateX(-50%);">
-                <span id="mapBadgeText-cf3-dinosaur">3.00 CFT ⚡</span>
-              </div>
 
               <!-- 2. Phoenix (Top-Right Pen) -->
               <div id="hotspot-cf3-phoenix" onclick="openJurassicMinerModal('phoenix')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 54%; top: 12%; width: 44%; height: 24%;" title="Fire Phoenix Nest"></div>
-              <div id="mapBadge-cf3-phoenix" onclick="openJurassicMinerModal('phoenix')" class="absolute bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-400 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-yellow-200 shadow-[0_2px_8px_rgba(0,0,0,0.6)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 76%; top: 32%; transform: translateX(-50%);">
-                <span id="mapBadgeText-cf3-phoenix">1.50 CFT ⚡</span>
-              </div>
 
               <!-- 3. Anaconda (Center Pen) -->
               <div id="hotspot-cf3-anaconda" onclick="openJurassicMinerModal('anaconda')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 12%; top: 36%; width: 76%; height: 20%;" title="Titan Anaconda Swamp"></div>
-              <div id="mapBadge-cf3-anaconda" onclick="openJurassicMinerModal('anaconda')" class="absolute bg-gradient-to-r from-lime-500 via-emerald-400 to-green-500 text-emerald-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-lime-200 shadow-[0_2px_8px_rgba(0,0,0,0.6)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 50%; top: 52%; transform: translateX(-50%);">
-                <span id="mapBadgeText-cf3-anaconda">0.75 CFT ⚡</span>
-              </div>
 
               <!-- 4. Dragon (Bottom-Left Pen) -->
               <div id="hotspot-cf3-dragon" onclick="openJurassicMinerModal('dragon')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 2%; top: 56%; width: 46%; height: 26%;" title="Ancient Dragon Lair"></div>
-              <div id="mapBadge-cf3-dragon" onclick="openJurassicMinerModal('dragon')" class="absolute bg-gradient-to-r from-red-500 via-rose-400 to-amber-500 text-amber-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-rose-200 shadow-[0_2px_8px_rgba(0,0,0,0.6)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 25%; top: 78%; transform: translateX(-50%);">
-                <span id="mapBadgeText-cf3-dragon">2.25 CFT ⚡</span>
-              </div>
 
               <!-- 5. Dolphin (Bottom-Right Lagoon) -->
               <div id="hotspot-cf3-dolphin" onclick="openJurassicMinerModal('dolphin')" class="absolute cursor-pointer active:scale-95 transition-transform" style="left: 52%; top: 56%; width: 46%; height: 26%;" title="Mystic Dolphin Lagoon"></div>
-              <div id="mapBadge-cf3-dolphin" onclick="openJurassicMinerModal('dolphin')" class="absolute bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500 text-blue-950 font-black text-[9px] px-2 py-0.5 rounded-full border border-cyan-200 shadow-[0_2px_8px_rgba(0,0,0,0.6)] flex items-center gap-1 z-20 cursor-pointer select-none whitespace-nowrap active:scale-95 transition-transform" style="left: 75%; top: 78%; transform: translateX(-50%);">
-                <span id="mapBadgeText-cf3-dolphin">0.30 CFT + 50k 🌾 ⚡</span>
-              </div>
             </div>
 
             <!-- Mysterious Cloud / Volcanic Fog Overlay for Jurassic Farm (15M Unlock) -->
@@ -800,7 +620,6 @@
 
           </div>
         </div>
-
       </div> <!-- /farmsView -->
 
       <!-- ==================== 2. PROFILE VIEW (Seamless In-App View Matching 3 Screenshots) ==================== -->
@@ -1045,6 +864,93 @@
         </div>
 
       </div> <!-- /profileView -->
+
+      <!-- ==================== 2b. GAMES VIEW ==================== -->
+      <div id="gamesView" style="display: none;" class="space-y-3.5 pb-12">
+        <!-- Top Title Banner: Games -->
+        <div class="bg-[#2c1303]/85 backdrop-blur-md border border-amber-400/40 rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl filter drop-shadow">🎮</span>
+            <div>
+              <h2 class="text-base sm:text-lg font-black text-yellow-300 uppercase tracking-wide leading-none drop-shadow" style="font-family: 'Fredoka', cursive;">Farm Games</h2>
+              <p class="text-[10px] text-amber-200/80 font-bold mt-0.5">Play, Spin &amp; Battle to earn rewards</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black">5 Games</span>
+        </div>
+
+        <!-- Games 2-Column Square Grid -->
+        <div class="grid grid-cols-2 gap-3">
+          <!-- 1. Animal Fortune Wheel -->
+          <div onclick="openFortuneWheelModal()" class="relative aspect-square rounded-3xl overflow-hidden border-2 border-amber-400/60 shadow-xl cursor-pointer hover:border-yellow-300 active:scale-95 transition-all group bg-[#241003]">
+            <img src="assets/fortune_wheel_screen.png" alt="Animal Fortune Wheel" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div>
+            <span id="fortuneWheelFreeBadge" class="absolute top-2.5 right-2.5 bg-gradient-to-r from-emerald-500 to-green-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full border border-white shadow-md animate-bounce">FREE</span>
+            <div class="absolute bottom-0 inset-x-0 p-3 flex flex-col gap-1.5">
+              <h3 class="font-black text-xs sm:text-sm text-yellow-200 leading-tight drop-shadow">Fortune Wheel</h3>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-amber-200/85 font-semibold">Spin &amp; Win</span>
+                <span class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-amber-950 font-black text-[10px] shadow">SPIN</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Farm Run & Fight (70 Levels + 10 Bosses) -->
+          <div onclick="openRunGameDirect()" class="relative aspect-square rounded-3xl overflow-hidden border-2 border-emerald-400/55 shadow-xl cursor-pointer hover:border-emerald-300 active:scale-95 transition-all group bg-[#0d1f19]">
+            <img src="assets/farms/dog_runner_3d.png" alt="Farm Run & Fight" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div>
+            <span class="absolute top-2.5 right-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full border border-white/80 shadow-md">70 LVLS</span>
+            <div class="absolute bottom-0 inset-x-0 p-3 flex flex-col gap-1.5">
+              <h3 class="font-black text-xs sm:text-sm text-emerald-200 leading-tight drop-shadow">Run &amp; Fight</h3>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-emerald-100/85 font-semibold">+1K–72K 🌾</span>
+                <span class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-[10px] shadow">RUN</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Farm Battles Arena -->
+          <div onclick="openBattlesModal()" class="relative aspect-square rounded-3xl overflow-hidden border-2 border-purple-400/55 shadow-xl cursor-pointer hover:border-purple-300 active:scale-95 transition-all group bg-[#1a0e22]">
+            <img src="assets/battle_arena_gameplay.png" alt="Farm Battles Arena" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div>
+            <div class="absolute bottom-0 inset-x-0 p-3 flex flex-col gap-1.5">
+              <h3 class="font-black text-xs sm:text-sm text-purple-200 leading-tight drop-shadow">Battles Arena</h3>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-purple-100/85 font-semibold">3v3 · 5v5 · Boss</span>
+                <span class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-purple-500 to-pink-500 text-white font-black text-[10px] shadow">FIGHT</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Puzzle Adventure -->
+          <div onclick="openPuzzleGameModal()" class="relative aspect-square rounded-3xl overflow-hidden border-2 border-sky-400/60 shadow-xl cursor-pointer hover:border-sky-300 active:scale-95 transition-all group bg-[#0d1c2e]">
+            <img src="games/puzzle/assets/Playful_cats_on_farm_1361a998.jpg" alt="Puzzle Adventure" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div>
+            <span class="absolute top-2.5 right-2.5 bg-gradient-to-r from-sky-500 to-blue-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full border border-white/80 shadow-md">44 LVLS</span>
+            <div class="absolute bottom-0 inset-x-0 p-3 flex flex-col gap-1.5">
+              <h3 class="font-black text-xs sm:text-sm text-sky-200 leading-tight drop-shadow">Puzzle Adventure</h3>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-sky-100/90 font-semibold">+1K–44K 🌾</span>
+                <span class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 text-white font-black text-[10px] shadow">PLAY</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Floby Animals -->
+          <div onclick="openFlobyGameModal()" class="relative aspect-square rounded-3xl overflow-hidden border-2 border-rose-400/60 shadow-xl cursor-pointer hover:border-rose-300 active:scale-95 transition-all group bg-[#1a1a2e]">
+            <img src="games/floby-animals/card_back.jpg" alt="Floby Animals" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent"></div>
+            <span class="absolute top-2.5 right-2.5 bg-gradient-to-r from-rose-500 to-pink-600 text-white font-black text-[9px] px-2 py-0.5 rounded-full border border-white/80 shadow-md">27 LVLS</span>
+            <div class="absolute bottom-0 inset-x-0 p-3 flex flex-col gap-1.5">
+              <h3 class="font-black text-xs sm:text-sm text-rose-200 leading-tight drop-shadow">Floby Animals</h3>
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] text-rose-100/90 font-semibold">+1K–27K 🌾</span>
+                <span class="px-2.5 py-1 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-black text-[10px] shadow">MATCH</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div> <!-- /gamesView -->
 
       <!-- ==================== 3. WALLET VIEW ==================== -->
       <div id="walletView" style="display: none;" class="space-y-3.5 pb-12">
@@ -2076,10 +1982,10 @@
         <span id="navWalletLabel" class="text-[10px] font-bold text-amber-200">Wallet</span>
       </button>
 
-      <!-- 5. Profile -->
-      <button id="navProfileBtn" onclick="switchTab('profile')" class="flex flex-col items-center gap-0.5 py-1 px-3 rounded-2xl hover:bg-white/10 active:scale-95 transition-all">
-        <span id="navAvatarDisplay" class="text-xl filter drop-shadow">&#128104;&#8205;&#127806;</span>
-        <span id="navProfileText" class="text-[10px] font-bold text-amber-200">Profile</span>
+      <!-- 5. Games -->
+      <button id="navGamesBtn" onclick="switchTab('games')" class="flex flex-col items-center gap-0.5 py-1 px-3 rounded-2xl hover:bg-white/10 active:scale-95 transition-all">
+        <span class="text-xl filter drop-shadow">🎮</span>
+        <span id="navGamesText" class="text-[10px] font-bold text-amber-200">Games</span>
       </button>
 
     </nav>
@@ -4879,10 +4785,14 @@
       });
     }
 
-    // Dedicated Dog Run Sprint Opener - Opens Prep Banner
+    // Dedicated Run & Fight Opener (70 Levels + 10 Bosses)
     function openRunGameDirect() {
       playSound('click');
-      openModal('runPrepModal');
+      if (typeof openRunAndFightModal === 'function') {
+        openRunAndFightModal();
+      } else {
+        openModal('runPrepModal');
+      }
     }
 
     function startSprintFromBanner() {
@@ -9304,11 +9214,12 @@
       const homeView    = document.getElementById('homeView');
       const farmsView   = document.getElementById('farmsView');
       const profileView = document.getElementById('profileView');
+      const gamesView   = document.getElementById('gamesView');
       const walletView  = document.getElementById('walletView');
       const tasksView   = document.getElementById('tasksView');
       // othersView removed - content merged into tasksView
       const navNewHomeBtn = document.getElementById('navNewHomeBtn');
-      const navProfileBtn = document.getElementById('navProfileBtn');
+      const navGamesBtn   = document.getElementById('navGamesBtn');
       const navWalletBtn  = document.getElementById('navWalletBtn');
       const navTasksBtn   = document.getElementById('navTasksBtn');
       // navOthersBtn removed
@@ -9319,13 +9230,14 @@
       if (homeView)    homeView.style.display    = 'none';
       if (farmsView)   farmsView.style.display   = 'none';
       if (profileView) profileView.style.display = 'none';
+      if (gamesView)   gamesView.style.display   = 'none';
       if (walletView)  walletView.style.display  = 'none';
       if (tasksView)   tasksView.style.display   = 'none';
       // othersView hide removed
 
       // Remove all active states
       if (navNewHomeBtn) navNewHomeBtn.classList.remove('bg-white/25', 'text-yellow-300', 'scale-105');
-      if (navProfileBtn) navProfileBtn.classList.remove('bg-white/25', 'text-yellow-300', 'scale-105');
+      if (navGamesBtn)   navGamesBtn.classList.remove('bg-white/25', 'text-yellow-300', 'scale-105');
       if (navWalletBtn)  navWalletBtn.classList.remove('bg-white/25', 'text-yellow-300', 'scale-105');
       if (navTasksBtn)   navTasksBtn.classList.remove('bg-white/25', 'text-yellow-300', 'scale-105');
 
@@ -9335,8 +9247,10 @@
         if (farmsView) farmsView.style.display = 'block';
         if (navHomeIconBox) { navHomeIconBox.classList.add('active-nav-glow'); navHomeIconBox.classList.remove('opacity-75'); }
       } else if (tab === 'profile') {
-        profileView.style.display = 'block';
-        if (navProfileBtn) navProfileBtn.classList.add('bg-white/25', 'text-yellow-300', 'scale-105');
+        if (profileView) profileView.style.display = 'block';
+      } else if (tab === 'games') {
+        if (gamesView) gamesView.style.display = 'block';
+        if (navGamesBtn) navGamesBtn.classList.add('bg-white/25', 'text-yellow-300', 'scale-105');
       } else if (tab === 'wallet') {
         walletView.style.display = 'block';
         if (navWalletBtn) navWalletBtn.classList.add('bg-white/25', 'text-yellow-300', 'scale-105');
@@ -13342,6 +13256,11 @@
       }
       try { playSound('pop'); } catch(e){}
       showWalletToast('⚠️ Ad was closed before completion. No reward earned.');
+      if (typeof window._pendingPuzzleAdCancel === 'function') {
+        const cb = window._pendingPuzzleAdCancel;
+        window._pendingPuzzleAdCancel = null;
+        try { cb(); } catch(e){}
+      }
     }
     // ==================== END AD ENGINE ====================
 
@@ -15825,6 +15744,509 @@ window.addEventListener('load', () => {
     }
 
 </script>
+  <!-- ==================== NEW PENS COLLECT & UNLOCK MODALS ==================== -->
+  <div id="penCollectModal" onclick="if(event.target===this) closePenCollectModal()" style="display:none;" class="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4 select-none">
+    <div class="w-full max-w-[330px] bg-gradient-to-b from-slate-800 to-slate-900 border border-yellow-400/45 rounded-3xl p-5 text-center text-white shadow-2xl">
+      <div id="penCollectTitle" class="text-lg font-black text-yellow-300 mb-1">Harvest Ready!</div>
+      <div class="text-xs text-slate-300 mb-4">2x Ad is available for Lv.1–5</div>
+      <div class="flex flex-col gap-2.5">
+        <button onclick="confirmPenCollect(true)" class="w-full rounded-2xl px-4 py-3 text-xs font-black bg-gradient-to-b from-amber-300 to-amber-600 text-amber-950 flex items-center justify-between shadow-lg active:scale-95 transition-transform cursor-pointer">
+          <span>🎬 2x Collect (Watch Ad)</span>
+          <span id="penCollect2xPts">+100 Pts</span>
+        </button>
+        <button onclick="confirmPenCollect(false)" class="w-full rounded-2xl px-4 py-3 text-xs font-black bg-white/10 border border-white/20 text-white flex items-center justify-between active:scale-95 transition-transform cursor-pointer">
+          <span>🌾 Normal Collect</span>
+          <span id="penCollectNormalPts">+50 Pts</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="penUnlockModal" onclick="if(event.target===this) closePenUnlockModal()" style="display:none;" class="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4 select-none">
+    <div class="w-full max-w-[330px] bg-gradient-to-b from-slate-800 to-slate-900 border border-yellow-400/45 rounded-3xl p-5 text-center text-white shadow-2xl">
+      <div id="penUnlockTitle" class="text-lg font-black text-yellow-300 mb-1">🎉 Farm Unlocked!</div>
+      <div class="text-xs text-slate-300 mb-3">Upgrade through 3 prestigious tiers:</div>
+      <div class="flex flex-col gap-2 mb-4 text-left text-xs font-bold">
+        <div class="px-3 py-2 rounded-xl bg-slate-200/15 border border-slate-300 text-slate-100 flex items-center justify-between"><span>🥈 Silver Tier</span><span>Lv. 1 – 10</span></div>
+        <div class="px-3 py-2 rounded-xl bg-yellow-400/15 border border-yellow-400 text-yellow-200 flex items-center justify-between"><span>🥇 Gold Tier</span><span>Lv. 11 – 20</span></div>
+        <div class="px-3 py-2 rounded-xl bg-cyan-400/15 border border-cyan-300 text-cyan-100 flex items-center justify-between"><span>💎 Diamond Tier</span><span>Lv. 21 – 30</span></div>
+      </div>
+      <button onclick="closePenUnlockModal()" class="w-full rounded-2xl px-4 py-3 text-xs font-black bg-gradient-to-b from-amber-300 to-amber-600 text-amber-950 shadow-lg active:scale-95 transition-transform cursor-pointer">Start Farming!</button>
+    </div>
+  </div>
+
+  <!-- ==================== EMBEDDED PUZZLE GAMES MODAL ==================== -->
+  <div id="puzzleGameModal" style="display:none;" class="fixed inset-0 bg-black/85 backdrop-blur-md z-[120] flex items-center justify-center p-2 sm:p-4 select-none">
+    <div class="w-full max-w-[430px] h-[92vh] max-h-[820px] bg-slate-900 border-2 border-sky-400/60 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+      <div class="flex items-center justify-between px-3.5 py-2.5 bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 border-b border-sky-400/30 shrink-0">
+        <div class="flex items-center gap-2">
+          <span id="puzzleGameModalIcon" class="text-lg">🧩</span>
+          <span id="puzzleGameModalTitle" class="font-black text-xs sm:text-sm text-sky-200 tracking-wide" style="font-family: 'Fredoka', cursive;">Puzzle Adventure</span>
+        </div>
+        <button type="button" onclick="closePuzzleGameModal()" class="w-8 h-8 rounded-full bg-red-600/90 hover:bg-red-500 text-white font-black text-sm flex items-center justify-center border border-white/70 active:scale-90 transition-transform cursor-pointer" title="Close">&#10005;</button>
+      </div>
+      <iframe id="puzzleGameFrame" src="" class="w-full flex-1 border-0 bg-[#f5f8fb]" allow="autoplay"></iframe>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const EMBEDDED_PUZZLE_GAMES = {
+        puzzle: {
+          title: 'Puzzle Adventure',
+          icon: '🧩',
+          src: 'games/puzzle/index.html?v=1',
+          maxLevel: 44,
+          claimType: 'CRAZYFARM_PUZZLE_WIN_CLAIM',
+          resultType: 'CRAZYFARM_PUZZLE_CLAIM_RESULT',
+          reasonPrefix: 'puzzle'
+        },
+        floby: {
+          title: 'Floby Animals',
+          icon: '🐾',
+          src: 'games/floby-animals/index.html?v=1',
+          maxLevel: 27,
+          claimType: 'CRAZYFARM_FLOBY_WIN_CLAIM',
+          resultType: 'CRAZYFARM_FLOBY_CLAIM_RESULT',
+          reasonPrefix: 'floby'
+        },
+        runFight: {
+          title: 'Farm Run & Fight',
+          icon: '🏃‍♂️',
+          src: 'games/run-and-fight/index.html?v=7',
+          maxLevel: 70,
+          bossBonus: 2000,
+          claimType: 'CRAZYFARM_RUN_WIN_CLAIM',
+          resultType: 'CRAZYFARM_RUN_CLAIM_RESULT',
+          reasonPrefix: 'run_fight'
+        }
+      };
+
+      let activeEmbeddedKey = null;
+
+      function openEmbeddedPuzzleGame(key) {
+        const cfg = EMBEDDED_PUZZLE_GAMES[key];
+        if (!cfg) return;
+        try { if (typeof playSound === 'function') playSound('click'); } catch(e) {}
+        const modal = document.getElementById('puzzleGameModal');
+        const frame = document.getElementById('puzzleGameFrame');
+        const iconEl = document.getElementById('puzzleGameModalIcon');
+        const titleEl = document.getElementById('puzzleGameModalTitle');
+        if (iconEl) iconEl.textContent = cfg.icon;
+        if (titleEl) titleEl.textContent = cfg.title;
+        if (frame && activeEmbeddedKey !== key) {
+          frame.setAttribute('src', cfg.src);
+        }
+        activeEmbeddedKey = key;
+        if (modal) modal.style.display = 'flex';
+      }
+
+      window.openPuzzleGameModal = function() {
+        openEmbeddedPuzzleGame('puzzle');
+      };
+
+      window.openFlobyGameModal = function() {
+        openEmbeddedPuzzleGame('floby');
+      };
+
+      window.openRunAndFightModal = function() {
+        openEmbeddedPuzzleGame('runFight');
+      };
+
+      window.closePuzzleGameModal = function() {
+        try { if (typeof playSound === 'function') playSound('pop'); } catch(e) {}
+        const modal = document.getElementById('puzzleGameModal');
+        const frame = document.getElementById('puzzleGameFrame');
+        if (modal) modal.style.display = 'none';
+        if (activeEmbeddedKey === 'runFight' && frame) {
+          frame.setAttribute('src', '');
+          activeEmbeddedKey = null;
+        }
+      };
+
+      window.addEventListener('message', function(event) {
+        const data = event.data;
+        if (!data || !data.type) return;
+        const cfg = Object.values(EMBEDDED_PUZZLE_GAMES).find(c => c.claimType === data.type);
+        if (!cfg) return;
+
+        const frame = document.getElementById('puzzleGameFrame');
+        if (!frame || event.source !== frame.contentWindow) return;
+
+        const maxLvl = cfg.maxLevel || 44;
+        const level = Math.max(1, Math.min(maxLvl, Math.floor(Number(data.level) || 1)));
+        const maxAllowedBase = (level * 1000) + (data.isBoss ? (cfg.bossBonus || 0) : 0);
+        const requestedBase = Math.max(0, Math.floor(Number(data.baseReward) || 0));
+        const safeBase = Math.min(maxAllowedBase, Math.max(250, requestedBase));
+        const is2x = !!data.is2x;
+
+        function postResult(ok, extra) {
+          try {
+            frame.contentWindow.postMessage(Object.assign({ type: cfg.resultType, ok }, extra || {}), '*');
+          } catch(e) {}
+        }
+
+        function deliverPuzzlePoints(earned, doubled) {
+          if (typeof addPlayerPoints === 'function') {
+            addPlayerPoints(earned, cfg.reasonPrefix + '_lv_' + level + (doubled ? '_2x' : ''));
+          } else if (typeof points !== 'undefined') {
+            points = Math.max(0, (Number(points) || 0) + earned);
+            if (typeof savePlayerPoints === 'function') savePlayerPoints(points);
+          }
+          if (cfg.reasonPrefix === 'run_fight' && typeof recordDailyActivityProgress === 'function') {
+            try { recordDailyActivityProgress('sprint', 1); } catch(e) {}
+          }
+          try { if (typeof playSound === 'function') playSound('coin'); } catch(e) {}
+          if (typeof triggerCoinBurstAnimation === 'function') {
+            try { triggerCoinBurstAnimation(); } catch(e) {}
+          }
+          if (typeof showWalletToast === 'function') {
+            showWalletToast(`${cfg.icon} Level ${level} Complete! +${earned.toLocaleString()} 🌾 Points${doubled ? ' (2x Bonus!)' : ''}`);
+          }
+          postResult(true, { granted: earned });
+        }
+
+        if (is2x && typeof showUniversalAd === 'function') {
+          if (typeof isAdLoadingOrShowing !== 'undefined' && isAdLoadingOrShowing) {
+            postResult(false);
+            return;
+          }
+          window._pendingPuzzleAdCancel = function() {
+            postResult(false);
+          };
+          showUniversalAd(function() {
+            window._pendingPuzzleAdCancel = null;
+            deliverPuzzlePoints(safeBase * 2, true);
+          }, `${cfg.title} Lv.${level} 2x Reward`);
+        } else {
+          deliverPuzzlePoints(is2x ? safeBase * 2 : safeBase, is2x);
+        }
+      });
+    })();
+  </script>
+
+  <script>
+    (function() {
+      const PEN_DEFS = [
+        { id: 'bees',       name: 'Bee Farm',       unlock: 0,       reward: 50,     upCost: 150 },
+        { id: 'chicken',    name: 'Chicken Farm',   unlock: 300,     reward: 80,     upCost: 250 },
+        { id: 'duck',       name: 'Duck Farm',      unlock: 1000,    reward: 130,    upCost: 400 },
+        { id: 'geese',      name: 'Geese Farm',     unlock: 2500,    reward: 200,    upCost: 650 },
+        { id: 'peacocks',   name: 'Peacock Farm',   unlock: 5000,    reward: 320,    upCost: 1000 },
+        { id: 'bunny',      name: 'Bunny Farm',     unlock: 8500,    reward: 480,    upCost: 1500 },
+        { id: 'cats',       name: 'Cat Farm',       unlock: 14000,   reward: 700,    upCost: 2200 },
+        { id: 'dog',        name: 'Dog Farm',       unlock: 22000,   reward: 1000,   upCost: 3200 },
+        { id: 'sheep',      name: 'Sheep Farm',     unlock: 35000,   reward: 1400,   upCost: 4500 },
+        { id: 'goats',      name: 'Goat Farm',      unlock: 55000,   reward: 1900,   upCost: 6200 },
+        { id: 'pig',        name: 'Pig Farm',       unlock: 80000,   reward: 2600,   upCost: 8500 },
+        { id: 'donkeys',    name: 'Donkey Farm',    unlock: 115000,  reward: 3500,   upCost: 11500 },
+        { id: 'cows',       name: 'Cow Farm',       unlock: 160000,  reward: 4600,   upCost: 15000 },
+        { id: 'horse',      name: 'Horse Farm',     unlock: 220000,  reward: 6000,   upCost: 20000 },
+        { id: 'deer',       name: 'Deer Farm',      unlock: 300000,  reward: 7800,   upCost: 26000 },
+        { id: 'foxes',      name: 'Fox Farm',       unlock: 400000,  reward: 10000,  upCost: 34000 },
+        { id: 'turtles',    name: 'Turtle Farm',    unlock: 520000,  reward: 12800,  upCost: 44000 },
+        { id: 'monkeys',    name: 'Monkey Farm',    unlock: 670000,  reward: 16200,  upCost: 56000 },
+        { id: 'pandas',     name: 'Panda Farm',     unlock: 850000,  reward: 20500,  upCost: 72000 },
+        { id: 'wolves',     name: 'Wolf Farm',      unlock: 1100000, reward: 26000,  upCost: 92000 },
+        { id: 'hyenas',     name: 'Hyena Farm',     unlock: 1400000, reward: 33000,  upCost: 118000 },
+        { id: 'bears',      name: 'Bear Farm',      unlock: 1750000, reward: 42000,  upCost: 150000 },
+        { id: 'crocodiles', name: 'Crocodile Farm', unlock: 2150000, reward: 53000,  upCost: 190000 },
+        { id: 'hippos',     name: 'Hippo Farm',     unlock: 2600000, reward: 67000,  upCost: 240000 },
+        { id: 'rhinos',     name: 'Rhino Farm',     unlock: 3100000, reward: 84000,  upCost: 300000 },
+        { id: 'giraffes',   name: 'Giraffe Farm',   unlock: 3700000, reward: 105000, upCost: 380000 },
+        { id: 'elephants',  name: 'Elephant Farm',  unlock: 4300000, reward: 132000, upCost: 480000 },
+        { id: 'tigers',     name: 'Tiger Farm',     unlock: 5000000, reward: 165000, upCost: 600000 },
+        { id: 'lions',      name: 'Lion Farm',      unlock: 6000000, reward: 210000, upCost: 780000 }
+      ];
+
+      const FARM_DURATION_MS = 24 * 60 * 60 * 1000; // 24 hours per farming cycle
+
+      let penState = {};
+      try {
+        penState = JSON.parse(localStorage.getItem('crazyfarm_new_pens_v1') || '{}');
+      } catch(e) {}
+
+      function getPen(id) {
+        const def = PEN_DEFS.find(x => x.id === id);
+        if (!penState[id]) {
+          penState[id] = {
+            unlocked: def.unlock === 0,
+            lv: 1,
+            reward: def.reward,
+            upCost: def.upCost,
+            state: 'ready'
+          };
+        }
+        return penState[id];
+      }
+
+      function savePens() {
+        try { localStorage.setItem('crazyfarm_new_pens_v1', JSON.stringify(penState)); } catch(e) {}
+      }
+
+      function formatCountdown(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function syncPenTimerState(p) {
+        if (p && p.state === 'farming') {
+          if (!p.farmEndTime || Date.now() >= Number(p.farmEndTime)) {
+            p.state = 'collect';
+            delete p.farmEndTime;
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function fmtPts(n) {
+        if (n >= 1000000) return (n / 1000000).toFixed(n % 1000000 === 0 ? 0 : 1) + 'M';
+        if (n >= 1000) return (n / 1000).toFixed(n % 1000 === 0 ? 0 : 1) + 'K';
+        return n.toString();
+      }
+
+      function addPoints(delta, reason = 'pen_action') {
+        const amt = Math.round(Number(delta) || 0);
+        if (amt > 0 && typeof addPlayerPoints === 'function') {
+          addPlayerPoints(amt, reason);
+          return;
+        }
+        if (amt < 0 && typeof deductPlayerPoints === 'function') {
+          deductPlayerPoints(-amt, reason);
+          return;
+        }
+        if (typeof points !== 'undefined') {
+          points = Math.max(0, (Number(points) || 0) + amt);
+          if (typeof savePlayerPoints === 'function') {
+            savePlayerPoints(points);
+          } else {
+            try {
+              localStorage.setItem('crazyfarm_points', String(points));
+              localStorage.setItem('crazyfarm_farm_points', String(points));
+            } catch(e) {}
+            if (typeof updateDisplays === 'function') updateDisplays();
+          }
+        }
+      }
+
+      function getPoints() {
+        return typeof points !== 'undefined' ? (Number(points) || 0) : 0;
+      }
+
+      let activeCollectId = null;
+
+      window.renderNewPensGrid = function() {
+        const grid = document.getElementById('newPensGrid');
+        if (!grid) return;
+        let stateSynced = false;
+        grid.innerHTML = PEN_DEFS.map(def => {
+          const p = getPen(def.id);
+          if (syncPenTimerState(p)) stateSynced = true;
+
+          if (!p.unlocked) {
+            return `
+              <div class="pen-card locked">
+                <img src="assets/farms/new_pens/${def.id}.jpg" alt="${def.name}" class="pen-bg absolute inset-0 w-full h-full object-cover" loading="lazy" />
+                <div class="absolute top-2 left-2 right-2 flex items-center justify-between z-10">
+                  <div class="bg-slate-900/75 backdrop-blur-sm text-white font-extrabold text-[10px] px-2 py-1 rounded-lg truncate">${def.name}</div>
+                </div>
+                <div class="absolute inset-0 flex flex-col items-center justify-center gap-2 z-10 p-3 text-center">
+                  <div class="w-11 h-11 rounded-full bg-slate-900/80 border-2 border-yellow-400/60 flex items-center justify-center text-xl">🔒</div>
+                  <button onclick="unlockNewPen('${def.id}')" class="bg-gradient-to-b from-amber-300 to-amber-600 text-amber-950 border border-yellow-100/70 rounded-xl px-3 py-1.5 text-[10.5px] font-black shadow-lg active:scale-95 transition-transform cursor-pointer">
+                    Unlock • ${fmtPts(def.unlock)} Pts
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+
+          const isFarming = p.state === 'farming';
+          const isCollect = p.state === 'collect';
+          const remainingMs = isFarming ? Math.max(0, (Number(p.farmEndTime) || 0) - Date.now()) : 0;
+          const countdownStr = isFarming ? formatCountdown(remainingMs) : '';
+
+          const tierClass = p.lv >= 21 ? 'tier-diamond' : (p.lv >= 11 ? 'tier-gold' : 'tier-silver');
+          const dotColor = isFarming ? 'bg-amber-400 animate-pulse' : (isCollect ? 'bg-sky-400 animate-pulse' : 'bg-emerald-400');
+          const statusText = isFarming ? `Farming • ${countdownStr}` : (isCollect ? 'Ready to Collect!' : 'Ready (24h Cycle)');
+          const mainBtnBg = isCollect
+            ? 'from-sky-400 to-sky-600 border-sky-200/60'
+            : (isFarming ? 'from-slate-600 to-slate-700 border-slate-400/40' : 'from-emerald-400 to-emerald-600 border-emerald-200/50');
+          const mainBtnTitle = isCollect ? '🎁 COLLECT' : (isFarming ? '⏳ FARMING' : '🌾 FARM');
+          const mainBtnSub = isCollect
+            ? (p.lv <= 5 ? `+${fmtPts(p.reward)} (2x Ad)` : `+${fmtPts(p.reward)}`)
+            : (isFarming ? `<span id="penWaitTime-${def.id}">${countdownStr}</span>` : `+${fmtPts(p.reward)} • 24h`);
+
+          return `
+            <div class="pen-card ${tierClass}">
+              <img src="assets/farms/new_pens/${def.id}.jpg" alt="${def.name}" class="pen-bg absolute inset-0 w-full h-full object-cover" loading="lazy" />
+              <div class="absolute top-2 left-2 right-2 flex items-center justify-between gap-1 z-10">
+                <div class="flex items-center gap-1 min-w-0">
+                  <div class="bg-slate-900/75 backdrop-blur-sm text-white font-extrabold text-[10px] px-1.5 py-1 rounded-lg truncate">${def.name}</div>
+                  <div class="bg-slate-900/75 backdrop-blur-sm text-yellow-400 font-extrabold text-[10px] px-1.5 py-1 rounded-lg shrink-0">Lv.${p.lv}</div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button class="w-6 h-6 rounded-full bg-slate-900/70 border border-white/20 text-white text-[11px] flex items-center justify-center" title="Tractor">🚜</button>
+                </div>
+              </div>
+              <div class="absolute bottom-2.5 left-2 right-2 flex flex-col items-center gap-1.5 z-10">
+                <div class="inline-flex items-center gap-1.5 bg-slate-900/80 backdrop-blur-sm text-slate-50 text-[9.5px] font-bold px-2.5 py-0.5 rounded-full border border-white/15">
+                  <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>
+                  <span id="penStatusText-${def.id}">${statusText}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 w-full">
+                  <button ${p.lv >= 30 ? 'disabled' : ''} onclick="upgradeNewPen('${def.id}')" class="rounded-xl py-1.5 px-1 bg-gradient-to-b from-amber-300 to-amber-600 text-amber-950 border border-yellow-100/60 flex flex-col items-center justify-center shadow-md active:scale-95 transition-transform disabled:opacity-60 cursor-pointer">
+                    <span class="text-[10px] font-black leading-tight">⚡ UPGRADE</span>
+                    <span class="text-[8.5px] font-bold opacity-90">${p.lv >= 30 ? 'MAX Lv.30' : `Lv.${p.lv + 1} • ${fmtPts(p.upCost)}`}</span>
+                  </button>
+                  <button ${isFarming ? 'disabled' : ''} onclick="onPenMainAction('${def.id}')" class="rounded-xl py-1.5 px-1 bg-gradient-to-b ${mainBtnBg} text-white border flex flex-col items-center justify-center shadow-md active:scale-95 transition-transform disabled:opacity-75 cursor-pointer">
+                    <span class="text-[10px] font-black leading-tight">${mainBtnTitle}</span>
+                    <span class="text-[8.5px] font-bold opacity-95">${mainBtnSub}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        if (stateSynced) savePens();
+      };
+
+      function tickPenTimers() {
+        let needsSave = false;
+        let needsRerender = false;
+        const now = Date.now();
+        for (const def of PEN_DEFS) {
+          const p = penState[def.id];
+          if (!p || !p.unlocked || p.state !== 'farming') continue;
+          const remaining = (Number(p.farmEndTime) || 0) - now;
+          if (remaining <= 0) {
+            p.state = 'collect';
+            delete p.farmEndTime;
+            needsSave = true;
+            needsRerender = true;
+          } else {
+            const str = formatCountdown(remaining);
+            const statusEl = document.getElementById('penStatusText-' + def.id);
+            const waitEl = document.getElementById('penWaitTime-' + def.id);
+            if (statusEl) statusEl.textContent = 'Farming • ' + str;
+            if (waitEl) waitEl.textContent = str;
+          }
+        }
+        if (needsSave) savePens();
+        if (needsRerender) renderNewPensGrid();
+      }
+      setInterval(tickPenTimers, 1000);
+
+      window.unlockNewPen = function(id) {
+        const def = PEN_DEFS.find(x => x.id === id);
+        const p = getPen(id);
+        if (!def || p.unlocked) return;
+        if (getPoints() < def.unlock) {
+          if (typeof showWalletToast === 'function') showWalletToast(`🔒 Need ${fmtPts(def.unlock)} Pts to unlock ${def.name}!`);
+          return;
+        }
+        addPoints(-def.unlock, 'pen_unlock_' + id);
+        p.unlocked = true;
+        savePens();
+        renderNewPensGrid();
+        try { if (typeof playSound === 'function') playSound('fanfare'); } catch(e) {}
+        document.getElementById('penUnlockTitle').innerText = `🎉 ${def.name} Unlocked!`;
+        document.getElementById('penUnlockModal').style.display = 'flex';
+      };
+
+      window.closePenUnlockModal = function() {
+        document.getElementById('penUnlockModal').style.display = 'none';
+      };
+
+      function grantPenCollect(id, is2x) {
+        const def = PEN_DEFS.find(x => x.id === id);
+        const p = getPen(id);
+        if (!p || p.state !== 'collect') return;
+        const earned = is2x ? p.reward * 2 : p.reward;
+        addPoints(earned, 'pen_collect_' + id + (is2x ? '_2x' : ''));
+        p.state = 'ready';
+        delete p.farmEndTime;
+        savePens();
+        renderNewPensGrid();
+        try { if (typeof playSound === 'function') playSound('coin'); } catch(e) {}
+        if (typeof showWalletToast === 'function') {
+          showWalletToast(`🌾 +${fmtPts(earned)} Pts collected from ${def ? def.name : id}!`);
+        }
+      }
+
+      window.onPenMainAction = function(id) {
+        const def = PEN_DEFS.find(x => x.id === id);
+        const p = getPen(id);
+        if (!def || !p.unlocked) return;
+        if (syncPenTimerState(p)) savePens();
+        if (p.state === 'ready') {
+          p.state = 'farming';
+          p.farmEndTime = Date.now() + FARM_DURATION_MS;
+          savePens();
+          renderNewPensGrid();
+          try { if (typeof playSound === 'function') playSound('click'); } catch(e) {}
+          if (typeof showWalletToast === 'function') showWalletToast(`⏳ ${def.name} started 24h farming!`);
+        } else if (p.state === 'collect') {
+          if (p.lv <= 5) {
+            activeCollectId = id;
+            document.getElementById('penCollectTitle').innerText = `${def.name} (Lv.${p.lv})`;
+            document.getElementById('penCollect2xPts').innerText = `+${fmtPts(p.reward * 2)} Pts`;
+            document.getElementById('penCollectNormalPts').innerText = `+${fmtPts(p.reward)} Pts`;
+            document.getElementById('penCollectModal').style.display = 'flex';
+          } else {
+            grantPenCollect(id, false);
+          }
+        }
+      };
+
+      window.confirmPenCollect = function(is2x) {
+        const targetId = activeCollectId;
+        closePenCollectModal();
+        if (!targetId) return;
+        if (is2x && typeof showUniversalAd === 'function') {
+          const def = PEN_DEFS.find(x => x.id === targetId);
+          showUniversalAd(() => {
+            grantPenCollect(targetId, true);
+          }, (def ? def.name : 'Farm') + ' 2x Collect');
+        } else {
+          grantPenCollect(targetId, is2x);
+        }
+      };
+
+      window.closePenCollectModal = function() {
+        document.getElementById('penCollectModal').style.display = 'none';
+        activeCollectId = null;
+      };
+
+      window.upgradeNewPen = function(id) {
+        const def = PEN_DEFS.find(x => x.id === id);
+        const p = getPen(id);
+        if (!p.unlocked || p.lv >= 30) return;
+        if (getPoints() < p.upCost) {
+          if (typeof showWalletToast === 'function') showWalletToast(`⚡ Need ${fmtPts(p.upCost)} Pts to upgrade!`);
+          return;
+        }
+        addPoints(-p.upCost, 'pen_upgrade_' + id);
+        p.lv += 1;
+        p.reward = Math.round(p.reward * 1.28);
+        p.upCost = Math.round(p.upCost * 1.38);
+        savePens();
+        renderNewPensGrid();
+        try { if (typeof playSound === 'function') playSound('coin'); } catch(e) {}
+        if (typeof showWalletToast === 'function') {
+          showWalletToast(`⚡ ${def ? def.name : id} upgraded to Lv.${p.lv}!`);
+        }
+      };
+
+      document.addEventListener('DOMContentLoaded', () => {
+        renderNewPensGrid();
+      });
+      if (document.readyState !== 'loading') renderNewPensGrid();
+    })();
+  </script>
 </body>
 </html>
 
