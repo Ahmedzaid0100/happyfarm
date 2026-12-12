@@ -45,7 +45,7 @@ BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 if not BOT_TOKEN:
     print("[CRITICAL ERROR] TELEGRAM_BOT_TOKEN is not set in environment or .env file!")
 
-WEBAPP_URL = os.getenv("WEBAPP_URL", "https://crazyfarm.space/")
+WEBAPP_URL = os.getenv("WEBAPP_URL", "https://app.crazyfarm.space/")
 CHANNEL_URL = os.getenv("CHANNEL_URL", "https://t.me/crazyfarmgamey")
 
 API_URL = f"https://api.telegram.org/bot{BOT_TOKEN}"
